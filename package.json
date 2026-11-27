@@ -1,0 +1,10 @@
+{
+  "name": "eco-commute-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "install:app": "npm --prefix frontend-angular ci",
+    "build": "node build.mjs",
+    "start": "npm --prefix frontend-angular start"
+  }
+}

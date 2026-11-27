@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="es-PE" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="EcoCommute Lima — Muévete feliz en bici, scooter o a pie por Lima. Ahorra tiempo, cuida el aire y gana premios reales."
+    />
+    <meta name="theme-color" content="#6CC016" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="EcoCommute Lima" />
+    <meta property="og:locale" content="es_PE" />
+    <meta property="og:title" content="EcoCommute — Muévete Feliz y Cuida Lima" />
+    <meta property="og:description" content="Muévete feliz en bici, scooter o a pie por Lima. Ahorra tiempo, cuida el aire y gana premios reales." />
+    <meta property="og:url" content="https://lappwv.github.io/eco-commute/" />
+    <meta property="og:image" content="https://lappwv.github.io/eco-commute/media/hero-cyclist.jpg" />
+    <meta property="og:image:width" content="1376" />
+    <meta property="og:image:height" content="768" />
+    <meta property="og:image:alt" content="Ciclista recorriendo la ciclovía del malecón de Miraflores, en Lima" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="EcoCommute — Muévete Feliz y Cuida Lima" />
+    <meta name="twitter:description" content="Muévete feliz en bici, scooter o a pie por Lima. Ahorra tiempo, cuida el aire y gana premios reales." />
+    <meta name="twitter:image" content="https://lappwv.github.io/eco-commute/media/hero-cyclist.jpg" />
+    <link rel="icon" type="image/png" href="./media/logo-ecocommute.png" />
+    <title>EcoCommute — Muévete Feliz y Cuida Lima</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+            rel="stylesheet"
+            href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+            crossorigin=""
+    />
+
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("ecocommute_theme_v3");
+          var theme =
+                  saved ||
+                  (window.matchMedia("(prefers-color-scheme: dark)").matches
+                          ? "dark"
+                          : "light");
+          document.documentElement.setAttribute("data-theme", theme);
+        } catch (e) {}
+      })();
+    </script>
+
+    <link rel="stylesheet" href="./styles.css?v=20261110e" />
+  </head>
+  <body>
+    <div class="scroll-progress" aria-hidden="true"></div>
+    <a class="skip-link" href="#main-content" data-i18n="nav.skip">Saltar al contenido</a>
+
+    <!-- ==================== NAVBAR PLAYFUL ==================== -->
+    <header class="topbar" role="banner">
+      <div class="container topbar-inner">
+        <a class="brand" href="#inicio" aria-label="EcoCommute Inicio" data-i18n-aria="aria.brand">
+          <span class="brand-cartoon-badge">
+            <img
+              class="brand-logo"
+              src="./media/logo-ecocommute.png"
+              alt="EcoCommute Logo"
+              width="28"
+              height="34"
+            />
+          </span>
+          <span class="brand-text">EcoCommute</span>
+        </a>
+
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="landing-nav">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <span data-i18n="nav.menu">Menú</span>
+        </button>
+
+        <nav id="landing-nav" class="nav" aria-label="Navegación principal" data-i18n-aria="aria.mainNav">
+          <a href="#como-funciona" data-i18n="nav.how">Cómo funciona</a>
+          <a href="#simulador" data-i18n="nav.routes">Mapa</a>
+          <a href="#vehiculos" data-i18n="nav.vehicles">Transporte</a>
+          <a href="#alquimia" data-i18n="nav.impact">Calculadora</a>
+          <a href="./app/#/dashboard" class="nav-cta-pill">
+            <svg class="brand-inline-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M19.5 4.5C13 4.5 7.5 7.8 5.5 14.2C5 15.9 5 17.7 5.5 19.5C7.3 20 9.1 20 10.8 19.5C17.2 17.5 20.5 12 19.5 4.5Z" fill="#6CC016" stroke="#1E241E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M4.5 19.5C8.5 15.5 12 12 15.5 9.5" stroke="#1E241E" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <span data-i18n="nav.webapp">¡Entrar a la App!</span>
+          </a>
+        </nav>
+
+        <div class="topbar-controls">
+          <div class="lang-switcher" role="group" aria-label="Idioma / Language">
+            <button
+              type="button"
+              id="lang-flag-es"
+              class="lang-flag-btn active"
+              aria-pressed="true"
+              aria-label="Español"
+              title="Español"
+            >
+              <svg viewBox="0 0 30 20" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <rect width="30" height="20" fill="#AA151B" />
+                <rect y="5" width="30" height="10" fill="#F1BF00" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="lang-flag-en"
+              class="lang-flag-btn"
+              aria-pressed="false"
+              aria-label="English"
+              title="English"
+            >
+              <svg viewBox="0 0 30 20" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <rect width="30" height="20" fill="#B22234" />
+                <rect y="2" width="30" height="2" fill="#FFFFFF" />
+                <rect y="6" width="30" height="2" fill="#FFFFFF" />
+                <rect y="10" width="30" height="2" fill="#FFFFFF" />
+                <rect y="14" width="30" height="2" fill="#FFFFFF" />
+                <rect y="18" width="30" height="2" fill="#FFFFFF" />
+                <rect width="13" height="11" fill="#3C3B6E" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="biome-switcher" id="theme-switcher" role="group" aria-label="Tema de color" data-i18n-aria="aria.theme">
+            <button
+              type="button"
+              class="biome-chip is-active"
+              data-theme-target="light"
+              aria-pressed="true"
+            >
+              <span data-i18n="theme.day">Día</span>
+            </button>
+            <button
+              type="button"
+              class="biome-chip"
+              data-theme-target="dark"
+              aria-pressed="false"
+            >
+              <span data-i18n="theme.night">Noche</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" role="main">
+      <!-- ==================== 1. HERO PLAYFUL (INSPIRADO EN LA REFERENCIA) ==================== -->
+      <section id="inicio" tabindex="-1" class="hero-section">
+        <!-- Domo blanco superior y círculo blanco derecho (como en la imagen de referencia) -->
+        <div class="hero-top-white-dome" aria-hidden="true"></div>
+        <div class="hero-right-white-circle" aria-hidden="true"></div>
+
+        <!-- Elementos flotantes cartoon (burbujas y nubes) -->
+        
+
+        <div class="container hero-grid">
+          <!-- Columna Izquierda sobre fondo verde lima vibrante -->
+          <div class="hero-copy" data-scroll-reveal>
+            <div class="hero-copy-main">
+              <span class="hero-kicker">
+                <svg class="brand-inline-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M19.5 4.5C13 4.5 7.5 7.8 5.5 14.2C5 15.9 5 17.7 5.5 19.5C7.3 20 9.1 20 10.8 19.5C17.2 17.5 20.5 12 19.5 4.5Z" fill="#FFD24C" stroke="#1E241E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M4.5 19.5C8.5 15.5 12 12 15.5 9.5" stroke="#1E241E" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
+                <span data-i18n="hero.kicker">¡Muévete sin humo por Lima!</span>
+              </span>
+
+              <h1 class="hero-headline" data-i18n="hero.title">
+                Pedalea, explora y <em>transforma tu ciudad</em>
+              </h1>
+
+              <p class="lead" data-i18n="hero.lead">
+                Elige tu ruta en bici, scooter o caminando, sáltate el tráfico y convierte cada kilómetro limpio en puntos para canjear cafés, paseos y premios reales.
+              </p>
+
+              <div class="hero-actions">
+                <a class="button primary" href="./app/#/dashboard">
+                  <span data-i18n="hero.btn_webapp">¡Empezar ahora!</span>
+                </a>
+                <a class="button secondary" href="./app/#/routes">
+                  <span data-i18n="hero.btn_planner">Ver mapa de rutas</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- Ilustración Cartoon Vectorial estilo Freepik (Arbustos, Nubes, Bici, Ciudad Limpia) -->
+            <div class="hero-cartoon-scene" aria-hidden="true">
+              <svg viewBox="0 0 460 215" fill="none" class="cartoon-scene-svg">
+                <defs>
+                  <linearGradient id="lHeroCard" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.97" />
+                    <stop offset="100%" stop-color="#ECFDF5" stop-opacity="0.92" />
+                  </linearGradient>
+                  <linearGradient id="lHeroFrame" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#34D399" />
+                    <stop offset="100%" stop-color="#059669" />
+                  </linearGradient>
+                  <linearGradient id="lHeroJacket" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#38BDF8" />
+                    <stop offset="100%" stop-color="#0369A1" />
+                  </linearGradient>
+                  <linearGradient id="lHeroBeam" x1="0" y1="0.5" x2="1" y2="0.5">
+                    <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.6" />
+                    <stop offset="100%" stop-color="#FEF08A" stop-opacity="0" />
+                  </linearGradient>
+                  <clipPath id="lHeroClip"><rect x="14" y="0" width="446" height="164" /></clipPath>
+                  <!-- Ciudad y arboleda: se repite cada 460 px para el scroll infinito -->
+                  <g id="lHeroCity">
+                    <g opacity="0.82">
+                      <rect x="184" y="42" width="36" height="122" rx="4" fill="#1E5638" />
+                      <path d="M228 24L266 14V164H228V24Z" fill="#286B47" />
+                      <path d="M236 34H258M236 48H258M236 62H258M236 76H258" stroke="#A7F3D0" stroke-opacity="0.28" stroke-width="1.5" />
+                      <rect x="274" y="54" width="42" height="110" rx="4" fill="#194B30" />
+                      <rect x="388" y="46" width="38" height="118" rx="4" fill="#23603F" />
+                    </g>
+                    <ellipse cx="198" cy="138" rx="26" ry="20" fill="#166534" />
+                    <ellipse cx="192" cy="133" rx="20" ry="15" fill="#22C55E" fill-opacity="0.6" />
+                    <ellipse cx="422" cy="136" rx="28" ry="22" fill="#166534" />
+                    <ellipse cx="416" cy="130" rx="20" ry="16" fill="#4ADE80" fill-opacity="0.55" />
+                  </g>
+                </defs>
+
+                <!-- Skyline arquitectónico estilizado de Lima (avanza en bucle) -->
+                <g clip-path="url(#lHeroClip)"><g class="hero-layer">
+                  <use href="#lHeroCity" />
+                  <use href="#lHeroCity" x="460" />
+                </g></g>
+
+                <!-- Tarjeta 3D de Ruta con Pin -->
+                <g transform="translate(14, 18)"><g class="hero-card-float">
+                  <rect x="4" y="7" width="166" height="112" rx="14" fill="#071F12" fill-opacity="0.32" />
+                  <rect x="0" y="0" width="166" height="112" rx="14" fill="url(#lHeroCard)" stroke="#A7F3D0" stroke-width="1.4" />
+                  <rect x="10" y="10" width="56" height="34" rx="6" fill="#DCFCE7" />
+                  <rect x="74" y="10" width="82" height="30" rx="6" fill="#E0F2FE" />
+                  <rect x="10" y="52" width="66" height="36" rx="6" fill="#F1F5F9" />
+                  <rect x="84" y="48" width="72" height="40" rx="6" fill="#D1FAE5" />
+                  <path d="M26 74 C 48 74, 54 26, 88 26 C 114 26, 118 64, 134 62" stroke="#10B981" stroke-opacity="0.28" stroke-width="7" stroke-linecap="round" />
+                  <path class="hero-route" d="M26 74 C 48 74, 54 26, 88 26 C 114 26, 118 64, 134 62" stroke="#059669" stroke-width="3" stroke-dasharray="6 4" stroke-linecap="round" />
+                  <circle class="hero-ping" cx="26" cy="74" r="4.5" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.6" />
+                  <g class="hero-pin">
+                    <path d="M134 62C134 62 146 47 146 37C146 30.2 140.6 24.8 134 24.8C127.4 24.8 122 30.2 122 37C122 47 134 62 134 62Z" fill="#EA580C" />
+                    <circle cx="134" cy="37" r="4.5" fill="#FFFFFF" />
+                  </g>
+                  <rect x="10" y="94" width="146" height="12" rx="6" fill="#064E3B" />
+                  <circle cx="19" cy="100" r="2.8" fill="#4ADE80" />
+                  <rect class="hero-progress" x="27" y="98.2" width="72" height="3.6" rx="1.8" fill="#A7F3D0" />
+                </g></g>
+
+                <!-- Líneas de velocidad -->
+                <g stroke="#86EFAC" stroke-width="2.8" stroke-linecap="round">
+                  <line class="hero-streak" style="--d:0s" x1="206" y1="108" x2="236" y2="108" />
+                  <line class="hero-streak" style="--d:.35s" x1="196" y1="128" x2="230" y2="128" />
+                  <line class="hero-streak" style="--d:.7s" x1="210" y1="148" x2="240" y2="148" />
+                </g>
+
+                <!-- Haz de luz y ciclista estilizado -->
+                <polygon class="hero-beam" points="368,100 450,84 450,126" fill="url(#lHeroBeam)" />
+                <g transform="translate(216, 28)">
+                  <ellipse cx="86" cy="138" rx="72" ry="6" fill="#062312" fill-opacity="0.4" />
+                  <g class="hero-bob">
+                    <path d="M62 62 L82 88 L76 113" stroke="#0F172A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+                    <g transform="translate(36, 108)"><g class="hero-wheel">
+                      <circle cx="0" cy="0" r="26" stroke="#0F172A" stroke-width="5" />
+                      <circle cx="0" cy="0" r="23.5" stroke="#E2E8F0" stroke-width="2.2" />
+                      <line x1="-21" y1="0" x2="21" y2="0" stroke="#94A3B8" stroke-width="0.9" />
+                      <line x1="0" y1="-21" x2="0" y2="21" stroke="#94A3B8" stroke-width="0.9" />
+                      <line x1="-15" y1="-15" x2="15" y2="15" stroke="#94A3B8" stroke-width="0.9" />
+                      <line x1="-15" y1="15" x2="15" y2="-15" stroke="#94A3B8" stroke-width="0.9" />
+                      <circle cx="0" cy="0" r="3.2" fill="#F8FAFC" />
+                    </g></g>
+                    <g transform="translate(134, 108)"><g class="hero-wheel">
+                      <circle cx="0" cy="0" r="26" stroke="#0F172A" stroke-width="5" />
+                      <circle cx="0" cy="0" r="23.5" stroke="#E2E8F0" stroke-width="2.2" />
+                      <line x1="-21" y1="0" x2="21" y2="0" stroke="#94A3B8" stroke-width="0.9" />
+                      <line x1="0" y1="-21" x2="0" y2="21" stroke="#94A3B8" stroke-width="0.9" />
+                      <line x1="-15" y1="-15" x2="15" y2="15" stroke="#94A3B8" stroke-width="0.9" />
+                      <line x1="-15" y1="15" x2="15" y2="-15" stroke="#94A3B8" stroke-width="0.9" />
+                      <circle cx="0" cy="0" r="3.2" fill="#F8FAFC" />
+                    </g></g>
+                    <path d="M36 108 L65 68 H112 L81 108 H36 Z" stroke="url(#lHeroFrame)" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" />
+                    <line x1="58" y1="55" x2="81" y2="108" stroke="#1E293B" stroke-width="4" stroke-linecap="round" />
+                    <line x1="134" y1="108" x2="108" y2="50" stroke="#E2E8F0" stroke-width="3.8" stroke-linecap="round" />
+                    <path d="M99 50 H116 C120 50 122 53 120 56" stroke="#0F172A" stroke-width="3.8" stroke-linecap="round" />
+                    <path d="M48 52 C52 49, 65 50, 70 53 C67 56, 53 56, 48 52 Z" fill="#0F172A" />
+                    <circle cx="81" cy="108" r="7" fill="#1E293B" stroke="#34D399" stroke-width="2" />
+                    <g transform="translate(81,108)"><g class="hero-wheel" style="--spin:.9s">
+                      <line x1="-11" y1="0" x2="11" y2="0" stroke="#0F172A" stroke-width="2.6" stroke-linecap="round" />
+                      <rect x="-15" y="-2.2" width="7" height="4.4" rx="2" fill="#475569" />
+                      <rect x="8" y="-2.2" width="7" height="4.4" rx="2" fill="#475569" />
+                    </g></g>
+                    <path d="M59 59 L85 82 L84 107" stroke="#1E293B" stroke-width="8.8" stroke-linecap="round" stroke-linejoin="round" />
+                    <rect x="41" y="22" width="17" height="26" rx="5.5" transform="rotate(-17 41 22)" fill="#F59E0B" />
+                    <path d="M55 56 C54 41, 63 24, 75 19 C82 21, 85 29, 82 40 L68 59 Z" fill="url(#lHeroJacket)" />
+                    <path d="M75 24 L92 43 L109 50" stroke="#38BDF8" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" />
+                    <circle cx="82" cy="9" r="8.5" fill="#FDBA74" />
+                    <path d="M70 8 C70 1, 78 -4, 87 -3 C94 -2, 98 3, 97 8 L70 8 Z" fill="#FACC15" />
+                  </g>
+                </g>
+
+                <!-- Hojitas eco que suben -->
+                <g transform="translate(300,70)"><path class="hero-leaf" style="--d:0s" d="M0 6 C-6 0 -4 -8 4 -10 C8 -4 6 4 0 6Z" fill="#8CE52E" stroke="#1E241E" stroke-width="1.2" /></g>
+                <g transform="translate(336,58)"><path class="hero-leaf" style="--d:.9s" d="M0 6 C-6 0 -4 -8 4 -10 C8 -4 6 4 0 6Z" fill="#8CE52E" stroke="#1E241E" stroke-width="1.2" /></g>
+                <g transform="translate(270,62)"><path class="hero-leaf" style="--d:1.7s" d="M0 6 C-6 0 -4 -8 4 -10 C8 -4 6 4 0 6Z" fill="#8CE52E" stroke="#1E241E" stroke-width="1.2" /></g>
+
+                <!-- Ciclovía segregada y calzada -->
+                <rect x="6" y="164" width="448" height="4.5" rx="2" fill="#CBD5E1" />
+                <rect x="6" y="168.5" width="448" height="20" rx="4" fill="#15803D" />
+                <line class="hero-road" x1="6" y1="178.5" x2="454" y2="178.5" stroke="#DCFCE7" stroke-opacity="0.85" stroke-width="2" stroke-dasharray="16 12" stroke-linecap="round" />
+                <rect x="6" y="188.5" width="448" height="17" rx="4" fill="#1E293B" />
+              </svg>
+            </div>
+
+            <!-- Resumen de métricas en píldoras cartoon -->
+            <dl class="hero-metrics" aria-label="Indicadores clave" data-i18n-aria="aria.heroMetrics">
+              <div class="metric-item">
+                <dt data-i18n="hero.stat_car_label">En auto</dt>
+                <dd>
+                  152 g
+                  <small data-i18n="hero.stat_car_sub">CO₂ por km</small>
+                </dd>
+              </div>
+              <div class="metric-item">
+                <dt data-i18n="hero.stat_eco_label">En bici o a pie</dt>
+                <dd class="text-eco">
+                  0 g
+                  <small data-i18n="hero.stat_eco_sub">¡Cero humo!</small>
+                </dd>
+              </div>
+              <div class="metric-item">
+                <dt data-i18n="hero.stat_saved_label">Ejemplo de ahorro</dt>
+                <dd>
+                  638 g
+                  <small data-i18n="hero.stat_saved_sub">CO₂ en 4,2 km en bici</small>
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <!-- Columna Derecha dentro del gran círculo blanco: Mapa Interactivo de Lima -->
+          <aside id="simulador" tabindex="-1" class="sim-card" aria-label="Mapa de rutas en Lima" data-i18n-aria="aria.simCard" data-scroll-reveal>
+            <div class="sim-header">
+              <div>
+                <span class="sim-eyebrow" data-i18n="map.eyebrow">Explora las rutas de Lima</span>
+                <h2 class="note-route" id="sim-route-title">Miraflores → San Isidro</h2>
+              </div>
+              <span class="corridor-tag" id="sim-coords">Ciclovía Av. Arequipa · 4.2 km</span>
+            </div>
+
+            <!-- Selector de rutas predeterminadas -->
+            <div class="corridor-pills" role="group" aria-label="Rutas predeterminadas de Lima" data-i18n-aria="aria.presets">
+              <button type="button" class="corridor-btn is-active" data-corridor="miraflores">
+                Miraflores → San Isidro
+              </button>
+              <button type="button" class="corridor-btn" data-corridor="upc">
+                Monterrico → San Borja
+              </button>
+              <button type="button" class="corridor-btn" data-corridor="jesusmaria">
+                Jesús María → Lince
+              </button>
+              <button type="button" class="corridor-btn" data-corridor="barranco">
+                Barranco → Miraflores
+              </button>
+            </div>
+
+            <!-- Mapa Real de Lima (Leaflet + Trazado de Ciclovía vs. Tráfico) -->
+            <div class="lima-map-wrapper">
+              <div id="lima-hero-map" class="lima-hero-map" role="region" aria-label="Mapa interactivo del recorrido en Lima" data-i18n-aria="aria.map"></div>
+
+              <div class="map-floating-badges">
+                <span class="time-pill eco">
+                  <span class="legend-line eco"></span>
+                  <strong id="sim-bike-time">14 min</strong> <span data-i18n="map.by_bike">en ciclovía</span>
+                </span>
+                <span class="time-pill car">
+                  <span class="legend-line car"></span>
+                  <strong id="sim-car-time">22 min</strong> <span data-i18n="map.by_car">en tráfico</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Resumen compacto del recorrido seleccionado -->
+            <ul class="note-figures">
+              <li>
+                <span data-i18n="map.stat_dist">Distancia</span>
+                <strong id="sim-distance-output">4.2 km</strong>
+              </li>
+              <li>
+                <span data-i18n="map.stat_co2">Humo evitado</span>
+                <strong id="sim-car-co2" class="val-emerald">-638 g</strong>
+              </li>
+              <li>
+                <span data-i18n="map.stat_points">Ahorro y puntos</span>
+                <strong id="sim-points">S/ 8.50 · +15 pts</strong>
+              </li>
+            </ul>
+
+            <div class="sim-footer-bar">
+              <p class="gemini-insight-text" id="sim-gemini-text">
+                Recorrido directo por la berma central de Av. Arequipa desde el Óvalo de Miraflores hasta el centro financiero de San Isidro.
+              </p>
+              <a class="btn-simulate-trip" href="./app/#/routes" data-i18n="sim.simulate_trip">Simular viaje</a>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== 1B. CÓMO FUNCIONA EN 3 PASOS SÚPER FÁCILES ==================== -->
+      <section id="como-funciona" tabindex="-1" class="how-section">
+        <div class="container">
+          <div class="how-header" data-scroll-reveal>
+            <span class="section-eyebrow" data-i18n="how.eyebrow">¡Tan fácil como jugar!</span>
+            <h2 data-i18n="how.title">¿Cómo funciona EcoCommute en 3 pasos?</h2>
+          </div>
+
+          <div class="how-flow">
+            <div class="how-track" aria-hidden="true">
+              <span class="how-track-line"></span>
+              <span class="how-track-fill"></span>
+              <span class="how-node n1">1</span>
+              <span class="how-node n2">2</span>
+              <span class="how-node n3">3</span>
+              <span class="how-rider">
+                <svg viewBox="0 0 54 34" fill="none">
+                  <g class="how-rider-wheel"><circle cx="11" cy="23" r="9" stroke="currentColor" stroke-width="2.6" /><line x1="2.5" y1="23" x2="19.5" y2="23" stroke="currentColor" stroke-width="1.3" /><line x1="11" y1="14.5" x2="11" y2="31.5" stroke="currentColor" stroke-width="1.3" /></g>
+                  <g class="how-rider-wheel"><circle cx="43" cy="23" r="9" stroke="currentColor" stroke-width="2.6" /><line x1="34.5" y1="23" x2="51.5" y2="23" stroke="currentColor" stroke-width="1.3" /><line x1="43" y1="14.5" x2="43" y2="31.5" stroke="currentColor" stroke-width="1.3" /></g>
+                  <path d="M11 23 L20 9 H34 L26 23 H11 Z" stroke="var(--how-rider-frame, #16A34A)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+                  <path d="M34 9 L43 23" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+                  <path d="M31 6 H38" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" />
+                  <path d="M17 5 H24" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+                  
+                </svg>
+              </span>
+            </div>
+          <div class="how-it-works-strip" data-scroll-reveal>
+            <a href="./app/#/routes" class="how-step-card step-green" style="--i:0">
+              <div class="how-step-top">
+                <span class="how-step-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 8.5c0 3-4.5 6.5-4.5 6.5S11 11.5 11 8.5a4.5 4.5 0 1 1 9 0Z" fill="#8CE52E"/>
+                    <circle cx="15.5" cy="8.5" r="1" fill="currentColor" stroke="none"/>
+                    <path d="M11 8.5H7a3 3 0 0 0 0 6h1a2.5 2.5 0 0 1 0 5H6"/>
+                    <circle cx="4" cy="19.5" r="1.5" fill="#FFD24C"/>
+                  </svg>
+                </span>
+                <span class="how-step-num" data-i18n="how.step1">PASO 1</span>
+              </div>
+              <h3 data-i18n="how.step1_title">1. Elige tu camino</h3>
+              <p data-i18n="how.step1_desc">
+                Mira en el mapa qué ciclovía o vereda te lleva más rápido y seguro por Lima sin quedarte atrapado en el tráfico.
+              </p>
+            </a>
+
+            <a href="./app/#/trips" class="how-step-card step-yellow" style="--i:1">
+              <div class="how-step-top">
+                <span class="how-step-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="5.5" cy="16.5" r="3.5" fill="#74C7EC"/>
+                    <circle cx="18.5" cy="16.5" r="3.5" fill="#74C7EC"/>
+                    <path d="M5.5 16.5 9.5 9h6l-4 7.5h-6ZM18.5 16.5l-4-10H17M8 7h3"/>
+                  </svg>
+                </span>
+                <span class="how-step-num" data-i18n="how.step2">PASO 2</span>
+              </div>
+              <h3 data-i18n="how.step2_title">2. Anota tu aventura</h3>
+              <p data-i18n="how.step2_desc">
+                Guarda tu recorrido en tu bitácora para ver cuánto humo evitaste, subir de nivel y desbloquear medallas.
+              </p>
+            </a>
+
+            <a href="./app/#/rewards" class="how-step-card step-blue" style="--i:2">
+              <div class="how-step-top">
+                <span class="how-step-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="5" y="11" width="14" height="9" rx="1.5" fill="#FFD24C"/>
+                    <rect x="3.5" y="8" width="17" height="4" rx="1" fill="#FFD24C"/>
+                    <path d="M12 8v12m0-12C7 8 6 6.5 7 4.8 8 3 11 4 12 8Zm0 0c5 0 6-1.5 5-3.2C16 3 13 4 12 8Z"/>
+                  </svg>
+                </span>
+                <span class="how-step-num" data-i18n="how.step3">PASO 3</span>
+              </div>
+              <h3 data-i18n="how.step3_title">3. ¡Canjea tus premios!</h3>
+              <p data-i18n="how.step3_desc">
+                Cambia tus puntos por cafés gratis, paseos en bici y entradas a parques en tiendas amigas de Lima.
+              </p>
+            </a>
+          </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. COMPARATIVA DE MOVILIDAD (DIBUJOS ANIMADOS VECTORIALES) ==================== -->
+      <section id="vehiculos" tabindex="-1" class="section alt">
+        <div class="container">
+          <div class="section-header" data-scroll-reveal>
+            <div>
+              <span class="section-eyebrow" data-i18n="veh.eyebrow">Comparativa de movilidad</span>
+              <h2 data-i18n="veh.title">¿Cómo te conviene moverte por Lima?</h2>
+            </div>
+            <p class="section-subtitle" data-i18n="veh.subtitle">
+              Compara las 4 formas de recorrer la ciudad en hora punta y descubre cuál te ahorra más tiempo, dinero y emisiones.
+            </p>
+          </div>
+
+          <!-- Cuadrícula de 4 opciones con Ilustraciones Cartoon Vectoriales -->
+          <div class="transport-grid" data-scroll-reveal>
+            <!-- 1. Bicicleta Urbana (Dibujo Animado) -->
+            <article class="transport-card is-recommended">
+              <div class="transport-card-banner">
+                <svg class="brand-inline-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M19.5 4.5C13 4.5 7.5 7.8 5.5 14.2C5 15.9 5 17.7 5.5 19.5C7.3 20 9.1 20 10.8 19.5C17.2 17.5 20.5 12 19.5 4.5Z" fill="#8CE52E" stroke="#1E241E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M4.5 19.5C8.5 15.5 12 12 15.5 9.5" stroke="#1E241E" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
+                <span data-i18n="veh.card_bike_badge">¡LA FAVORITA!</span>
+              </div>
+              <div class="transport-card-media media-sky-green">
+                <!-- Ilustración Cartoon: Bicicleta Urbana Feliz en Ciclovía -->
+                <svg class="transport-cartoon-svg" viewBox="0 0 320 185" fill="none" role="img" aria-label="Ilustración estilizada de bicicleta urbana" data-i18n-aria="aria.bikeArt">
+    <defs>
+      <linearGradient id="vBikeSky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#DCFCE7" />
+        <stop offset="100%" stop-color="#F0FDF4" />
+      </linearGradient>
+      <linearGradient id="vBikeFrame" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#10B981" />
+        <stop offset="100%" stop-color="#047857" />
+      </linearGradient>
+      <!-- Capas del fondo (se repiten cada 320 px para el scroll infinito) -->
+      <g id="vBikeCloud">
+        <g fill="#FFFFFF" opacity="0.8">
+          <ellipse cx="0" cy="0" rx="17" ry="7" />
+          <ellipse cx="-11" cy="2" rx="9" ry="5" />
+          <ellipse cx="11" cy="3" rx="10" ry="5" />
+        </g>
+      </g>
+      <g id="vBikeFar">
+        <rect x="24" y="38" width="34" height="110" rx="4" fill="#BBF7D0" opacity="0.65" />
+        <rect x="66" y="24" width="42" height="124" rx="4" fill="#86EFAC" opacity="0.45" />
+        <rect x="234" y="32" width="44" height="116" rx="4" fill="#BBF7D0" opacity="0.6" />
+        <ellipse cx="52" cy="126" rx="34" ry="24" fill="#22C55E" opacity="0.35" />
+        <ellipse cx="268" cy="124" rx="38" ry="26" fill="#16A34A" opacity="0.3" />
+      </g>
+      <g id="vBikeMid">
+        <rect x="12" y="110" width="5" height="38" rx="2" fill="#92400E" opacity="0.55" />
+        <circle cx="14.5" cy="104" r="14" fill="#16A34A" opacity="0.6" />
+        <rect x="156" y="116" width="5" height="32" rx="2" fill="#92400E" opacity="0.55" />
+        <circle cx="158.5" cy="110" r="12" fill="#15803D" opacity="0.55" />
+        <rect x="288" y="110" width="5" height="38" rx="2" fill="#92400E" opacity="0.55" />
+        <circle cx="290.5" cy="104" r="14" fill="#16A34A" opacity="0.6" />
+      </g>
+    </defs>
+    <rect width="320" height="185" fill="url(#vBikeSky)" />
+    <!-- Nubes -->
+    <g class="veh-par veh-par-sky"><g class="veh-layer veh-sky">
+      <use href="#vBikeCloud" x="86" y="24" />
+      <use href="#vBikeCloud" x="236" y="42" />
+      <use href="#vBikeCloud" x="406" y="24" />
+      <use href="#vBikeCloud" x="556" y="42" />
+    </g></g>
+    <!-- Skyline y arboleda de Av. Arequipa -->
+    <g class="veh-par veh-par-far"><g class="veh-layer veh-far">
+      <use href="#vBikeFar" />
+      <use href="#vBikeFar" x="320" />
+    </g></g>
+    <g class="veh-par veh-par-mid"><g class="veh-layer veh-mid">
+      <use href="#vBikeMid" />
+      <use href="#vBikeMid" x="320" />
+    </g></g>
+    <!-- Ciclovía -->
+    <rect x="0" y="146" width="320" height="5" fill="#CBD5E1" />
+    <rect x="0" y="151" width="320" height="34" fill="#15803D" />
+    <line class="veh-road" style="--dash:-32px" x1="0" y1="168" x2="320" y2="168" stroke="#DCFCE7" stroke-width="2.4" stroke-dasharray="18 14" stroke-linecap="round" />
+    <!-- Líneas de velocidad -->
+    <g stroke="#34D399" stroke-width="2.6" stroke-linecap="round">
+      <line class="veh-speed" style="--d:0s" x1="22" y1="76" x2="58" y2="76" />
+      <line class="veh-speed" style="--d:.3s" x1="14" y1="96" x2="52" y2="96" />
+      <line class="veh-speed" style="--d:.6s" x1="26" y1="116" x2="60" y2="116" />
+    </g>
+    <!-- Sombra -->
+    <ellipse cx="160" cy="153" rx="76" ry="5.5" fill="#052E16" opacity="0.32" />
+    <!-- Hojitas eco -->
+    <g transform="translate(138,44)"><path class="veh-leaf" style="--d:0s" d="M0 6 C-6 0 -4 -8 4 -10 C8 -4 6 4 0 6Z" fill="#8CE52E" stroke="#1E241E" stroke-width="1.2" /></g>
+    <g transform="translate(176,36)"><path class="veh-leaf" style="--d:.7s" d="M0 6 C-6 0 -4 -8 4 -10 C8 -4 6 4 0 6Z" fill="#8CE52E" stroke="#1E241E" stroke-width="1.2" /></g>
+    <g transform="translate(112,40)"><path class="veh-leaf" style="--d:1.4s" d="M0 6 C-6 0 -4 -8 4 -10 C8 -4 6 4 0 6Z" fill="#8CE52E" stroke="#1E241E" stroke-width="1.2" /></g>
+    <!-- Bicicleta -->
+    <g class="veh-par veh-par-rig"><g class="veh-bob">
+      <!-- Ruedas de aleación con rayos y discos -->
+      <g transform="translate(98, 118)"><g class="veh-wheel" style="--spin:.9s">
+        <circle r="31" stroke="#0F172A" stroke-width="5.5" />
+        <circle r="26.5" stroke="#94A3B8" stroke-width="1.8" />
+        <line x1="-25" y1="0" x2="25" y2="0" stroke="#94A3B8" stroke-width="1" />
+        <line x1="0" y1="-25" x2="0" y2="25" stroke="#94A3B8" stroke-width="1" />
+        <line x1="-18" y1="-18" x2="18" y2="18" stroke="#94A3B8" stroke-width="1" />
+        <line x1="-18" y1="18" x2="18" y2="-18" stroke="#94A3B8" stroke-width="1" />
+        <circle r="7.5" stroke="#64748B" stroke-width="1.6" />
+        <circle r="3.5" fill="#0F172A" />
+      </g></g>
+      <g transform="translate(222, 118)"><g class="veh-wheel" style="--spin:.9s">
+        <circle r="31" stroke="#0F172A" stroke-width="5.5" />
+        <circle r="26.5" stroke="#94A3B8" stroke-width="1.8" />
+        <line x1="-25" y1="0" x2="25" y2="0" stroke="#94A3B8" stroke-width="1" />
+        <line x1="0" y1="-25" x2="0" y2="25" stroke="#94A3B8" stroke-width="1" />
+        <line x1="-18" y1="-18" x2="18" y2="18" stroke="#94A3B8" stroke-width="1" />
+        <line x1="-18" y1="18" x2="18" y2="-18" stroke="#94A3B8" stroke-width="1" />
+        <circle r="7.5" stroke="#64748B" stroke-width="1.6" />
+        <circle r="3.5" fill="#0F172A" />
+      </g></g>
+      <!-- Cuadro estilizado de geometría urbana -->
+      <path d="M98 118 L134 68 H194 L154 118 H98 Z" stroke="url(#vBikeFrame)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+      <line x1="126" y1="53" x2="154" y2="118" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round" />
+      <line x1="222" y1="118" x2="191" y2="48" stroke="#334155" stroke-width="4.5" stroke-linecap="round" />
+      <!-- Parrilla trasera -->
+      <path d="M92 82 H126 L112 114" stroke="#475569" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- Sillín de cuero y manubrio -->
+      <path d="M113 50 C118 46, 134 47, 140 51 C136 55, 118 55, 113 50 Z" fill="#78350F" />
+      <path d="M180 48 H199 C204 48 206 51 203 55" stroke="#0F172A" stroke-width="4.2" stroke-linecap="round" />
+      <circle cx="205" cy="60" r="4" fill="#FACC15" />
+      <polygon class="veh-beam" points="209,58 268,46 268,74" fill="#FEF08A" opacity="0.45" />
+      <!-- Plato y pedales -->
+      <circle cx="154" cy="118" r="8.5" fill="#0F172A" stroke="#10B981" stroke-width="2.2" />
+      <g transform="translate(154,118)"><g class="veh-wheel" style="--spin:.9s">
+        <line x1="-13" y1="0" x2="13" y2="0" stroke="#0F172A" stroke-width="3" stroke-linecap="round" />
+        <rect x="-17" y="-2.5" width="8" height="5" rx="2" fill="#475569" />
+        <rect x="9" y="-2.5" width="8" height="5" rx="2" fill="#475569" />
+      </g></g>
+    </g></g>
+  </svg>
+                <span class="transport-co2-pill eco">0 g CO₂</span>
+              </div>
+              <div class="transport-card-body">
+                <div class="transport-card-title-row">
+                  <h3 data-i18n="veh.bike_title">Bicicleta urbana</h3>
+                  <span class="transport-card-sub" data-i18n="veh.bike_sub">Rápida y sin tráfico</span>
+                </div>
+
+                <ul class="transport-card-metrics">
+                  <li>
+                    <span class="metric-name" data-i18n="veh.metric_time">Tiempo típico (5 km)</span>
+                    <strong class="metric-value text-eco" data-i18n="veh.bike_time">14 min (fluido)</strong>
+                  </li>
+                  <li>
+                    <span class="metric-name" data-i18n="veh.metric_cost">Gasto por viaje</span>
+                    <strong class="metric-value" data-i18n="veh.bike_cost">S/ 0.00 (Gratis)</strong>
+                  </li>
+                  <li>
+                    <span class="metric-name" data-i18n="veh.metric_reward">Recompensa</span>
+                    <strong class="metric-value text-accent" data-i18n="veh.bike_reward">+15 pts por viaje</strong>
+                  </li>
+                </ul>
+
+                <p class="transport-card-desc" data-i18n="veh.bike_desc">
+                  Avanzas directo por la ciclovía sin semáforos trabados. Ahorras hasta S/ 17 al día y sumas salud.
+                </p>
+              </div>
+            </article>
+
+            <!-- 2. Scooter Eléctrico (Dibujo Animado) -->
+            <article class="transport-card">
+              <div class="transport-card-media media-sky-blue">
+                <!-- Ilustración Cartoon: Scooter Eléctrico con Rayitos de Energía -->
+                <svg class="transport-cartoon-svg" viewBox="0 0 320 185" fill="none" role="img" aria-label="Ilustración estilizada de scooter eléctrico" data-i18n-aria="aria.scooterArt">
+    <defs>
+      <linearGradient id="vScootSky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#E0F2FE" />
+        <stop offset="100%" stop-color="#F8FAFC" />
+      </linearGradient>
+      <linearGradient id="vScootStem" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#334155" />
+        <stop offset="100%" stop-color="#0F172A" />
+      </linearGradient>
+      <g id="vScootCloud">
+        <g fill="#FFFFFF" opacity="0.85">
+          <ellipse cx="0" cy="0" rx="17" ry="7" />
+          <ellipse cx="-11" cy="2" rx="9" ry="5" />
+          <ellipse cx="11" cy="3" rx="10" ry="5" />
+        </g>
+      </g>
+      <g id="vScootFar">
+        <rect x="30" y="34" width="46" height="114" rx="5" fill="#BAE6FD" opacity="0.55" />
+        <rect x="86" y="52" width="38" height="96" rx="5" fill="#BAE6FD" opacity="0.38" />
+        <rect x="236" y="28" width="52" height="120" rx="5" fill="#BAE6FD" opacity="0.5" />
+        <g fill="#FFFFFF" opacity="0.55">
+          <rect x="40" y="46" width="8" height="8" rx="2" /><rect x="56" y="46" width="8" height="8" rx="2" />
+          <rect x="40" y="64" width="8" height="8" rx="2" /><rect x="56" y="64" width="8" height="8" rx="2" />
+          <rect x="248" y="42" width="8" height="8" rx="2" /><rect x="268" y="42" width="8" height="8" rx="2" />
+          <rect x="248" y="60" width="8" height="8" rx="2" /><rect x="268" y="60" width="8" height="8" rx="2" />
+        </g>
+      </g>
+      <g id="vScootMid">
+        <g stroke="#64748B" stroke-width="3" stroke-linecap="round" opacity="0.7">
+          <line x1="18" y1="148" x2="18" y2="84" /><line x1="18" y1="84" x2="30" y2="84" />
+          <line x1="150" y1="148" x2="150" y2="84" /><line x1="150" y1="84" x2="162" y2="84" />
+          <line x1="282" y1="148" x2="282" y2="84" /><line x1="282" y1="84" x2="294" y2="84" />
+        </g>
+        <g fill="#FEF08A">
+          <circle cx="30" cy="87" r="4" /><circle cx="162" cy="87" r="4" /><circle cx="294" cy="87" r="4" />
+        </g>
+      </g>
+    </defs>
+    <rect width="320" height="185" fill="url(#vScootSky)" />
+    <g class="veh-par veh-par-sky"><g class="veh-layer veh-sky">
+      <use href="#vScootCloud" x="120" y="22" />
+      <use href="#vScootCloud" x="268" y="40" />
+      <use href="#vScootCloud" x="440" y="22" />
+      <use href="#vScootCloud" x="588" y="40" />
+    </g></g>
+    <!-- Edificios modernos -->
+    <g class="veh-par veh-par-far"><g class="veh-layer veh-far">
+      <use href="#vScootFar" />
+      <use href="#vScootFar" x="320" />
+    </g></g>
+    <g class="veh-par veh-par-mid"><g class="veh-layer veh-mid">
+      <use href="#vScootMid" />
+      <use href="#vScootMid" x="320" />
+    </g></g>
+    <!-- Senda urbana -->
+    <rect x="0" y="148" width="320" height="4" fill="#CBD5E1" />
+    <rect x="0" y="152" width="320" height="33" fill="#0F172A" />
+    <line class="veh-road" style="--dash:-28px" x1="0" y1="168" x2="320" y2="168" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="2.2" stroke-dasharray="16 12" stroke-linecap="round" />
+    <!-- Líneas de velocidad -->
+    <g stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round">
+      <line class="veh-speed" style="--d:0s" x1="20" y1="82" x2="56" y2="82" />
+      <line class="veh-speed" style="--d:.25s" x1="12" y1="104" x2="50" y2="104" />
+      <line class="veh-speed" style="--d:.5s" x1="24" y1="126" x2="62" y2="126" />
+    </g>
+    <ellipse cx="162" cy="153" rx="68" ry="5" fill="#020617" opacity="0.4" />
+    <!-- Scooter -->
+    <g class="veh-par veh-par-rig"><g class="veh-bob veh-bob-fast">
+      <!-- Ruedas macizas honeycomb -->
+      <g transform="translate(102, 131)"><g class="veh-wheel" style="--spin:.6s">
+        <circle r="21" fill="#0F172A" />
+        <circle r="14" fill="#334155" stroke="#38BDF8" stroke-width="2" />
+        <line x1="-13" y1="0" x2="13" y2="0" stroke="#94A3B8" stroke-width="1.8" />
+        <line x1="-13" y1="0" x2="13" y2="0" stroke="#94A3B8" stroke-width="1.8" transform="rotate(60)" />
+        <line x1="-13" y1="0" x2="13" y2="0" stroke="#94A3B8" stroke-width="1.8" transform="rotate(120)" />
+        <circle r="5" fill="#E2E8F0" />
+      </g></g>
+      <g transform="translate(218, 131)"><g class="veh-wheel" style="--spin:.6s">
+        <circle r="21" fill="#0F172A" />
+        <circle r="14" fill="#334155" stroke="#10B981" stroke-width="2" />
+        <line x1="-13" y1="0" x2="13" y2="0" stroke="#94A3B8" stroke-width="1.8" />
+        <line x1="-13" y1="0" x2="13" y2="0" stroke="#94A3B8" stroke-width="1.8" transform="rotate(60)" />
+        <line x1="-13" y1="0" x2="13" y2="0" stroke="#94A3B8" stroke-width="1.8" transform="rotate(120)" />
+        <circle r="5" fill="#E2E8F0" />
+      </g></g>
+      <!-- Guardabarros trasero con luz LED -->
+      <path d="M80 124 C84 108, 106 106, 118 122" stroke="#1E293B" stroke-width="5" stroke-linecap="round" />
+      <circle class="veh-blink" cx="81" cy="121" r="3" fill="#EF4444" />
+      <!-- Plataforma aluminio + tira LED verde -->
+      <rect x="104" y="124" width="102" height="11" rx="5.5" fill="url(#vScootStem)" />
+      <line class="veh-led" x1="114" y1="129.5" x2="196" y2="129.5" stroke="#10B981" stroke-width="2.6" stroke-linecap="round" />
+      <!-- Cuello reforzado y columna de dirección -->
+      <path d="M196 128 L212 108 L196 38" stroke="url(#vScootStem)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+      <line x1="218" y1="131" x2="208" y2="96" stroke="#64748B" stroke-width="5" stroke-linecap="round" />
+      <!-- Display digital y manubrio -->
+      <rect x="183" y="32" width="28" height="8" rx="4" fill="#0F172A" />
+      <rect class="veh-led" x="191" y="28" width="12" height="5" rx="2" fill="#38BDF8" />
+      <circle cx="204" cy="48" r="4" fill="#FEF08A" />
+      <polygon class="veh-beam" points="208,46 266,36 266,62" fill="#BAE6FD" opacity="0.45" />
+      <!-- Rayo de energía -->
+      <polygon class="veh-bolt" points="156,92 146,108 153,108 148,122 160,104 153,104" fill="#FACC15" stroke="#1E241E" stroke-width="1.5" stroke-linejoin="round" />
+    </g></g>
+  </svg>
+                <span class="transport-co2-pill eco">0 g CO₂</span>
+              </div>
+              <div class="transport-card-body">
+                <div class="transport-card-title-row">
+                  <h3 data-i18n="veh.scooter_title">Scooter eléctrico</h3>
+                  <span class="transport-card-sub" data-i18n="veh.scooter_sub">Ágil y sin esfuerzo</span>
+                </div>
+
+                <ul class="transport-card-metrics">
+                  <li>
+                    <span class="metric-name" data-i18n="veh.metric_time">Tiempo típico (5 km)</span>
+                    <strong class="metric-value" data-i18n="veh.scooter_time">16 min (ágil)</strong>
+                  </li>
+                  <li>
+                    <span class="metric-name" data-i18n="veh.metric_cost">Gasto por viaje</span>
+                    <strong class="metric-value" data-i18n="veh.scooter_cost">S/ 0.20 (carga)</strong>
+                  </li>
+                  <li>
+                    <span class="metric-name" data-i18n="veh.metric_reward">Recompensa</span>
+                    <strong class="metric-value text-accent" data-i18n="veh.scooter_reward">+14 pts por viaje</strong>
+                  </li>
+                </ul>
+
+                <p class="transport-card-desc" data-i18n="veh.scooter_desc">
+                  Ligero y fácil de plegar. Ideal para tramos medianos y para conectar con las estaciones de Metro.
+                </p>
+              </div>
+            </article>
+
+            <!-- 3. Bus / Metropolitano (Dibujo Animado) -->
+            <article class="transport-card">
+              <div class="transport-card-media media-sky-yellow">
+                <!-- Ilustración Cartoon: Bus / Metropolitano Alegre -->
+                <svg class="transport-cartoon-svg" viewBox="0 0 320 185" fill="none" role="img" aria-label="Ilustración estilizada de Bus Metropolitano" data-i18n-aria="aria.busArt">
+    <defs>
+      <linearGradient id="vBusSky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#FEF3C7" />
+        <stop offset="100%" stop-color="#FFFBEB" />
+      </linearGradient>
+      <linearGradient id="vBusBody" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#0284C7" />
+        <stop offset="65%" stop-color="#0369A1" />
+        <stop offset="100%" stop-color="#0F172A" />
+      </linearGradient>
+      <linearGradient id="vBusGlass" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#0F172A" />
+        <stop offset="100%" stop-color="#1E3A8A" />
+      </linearGradient>
+      <g id="vBusCloud">
+        <g fill="#FFFFFF" opacity="0.85">
+          <ellipse cx="0" cy="0" rx="17" ry="7" />
+          <ellipse cx="-11" cy="2" rx="9" ry="5" />
+          <ellipse cx="11" cy="3" rx="10" ry="5" />
+        </g>
+      </g>
+      <g id="vBusFar">
+        <rect x="14" y="26" width="34" height="126" rx="4" fill="#FDE68A" opacity="0.7" />
+        <rect x="58" y="38" width="30" height="114" rx="4" fill="#FCD34D" opacity="0.4" />
+        <rect x="160" y="22" width="38" height="130" rx="4" fill="#FDE68A" opacity="0.7" />
+        <rect x="208" y="34" width="34" height="118" rx="4" fill="#FCD34D" opacity="0.4" />
+        <rect x="270" y="28" width="38" height="124" rx="4" fill="#FDE68A" opacity="0.65" />
+      </g>
+      <g id="vBusMid">
+        <!-- Estación BRT estilizada -->
+        <path d="M18 34 H148 L138 42 H18 Z" fill="#94A3B8" opacity="0.55" />
+        <rect x="34" y="42" width="6" height="14" fill="#CBD5E1" />
+        <rect x="112" y="42" width="6" height="14" fill="#CBD5E1" />
+        <!-- Postes de luz -->
+        <g stroke="#94A3B8" stroke-width="3" stroke-linecap="round" opacity="0.75">
+          <line x1="190" y1="54" x2="190" y2="36" /><line x1="190" y1="36" x2="200" y2="36" />
+          <line x1="296" y1="54" x2="296" y2="36" /><line x1="296" y1="36" x2="306" y2="36" />
+        </g>
+        <circle cx="200" cy="39" r="3.5" fill="#FEF08A" />
+        <circle cx="306" cy="39" r="3.5" fill="#FEF08A" />
+      </g>
+    </defs>
+    <rect width="320" height="185" fill="url(#vBusSky)" />
+    <g class="veh-par veh-par-sky"><g class="veh-layer veh-sky">
+      <use href="#vBusCloud" x="104" y="16" />
+      <use href="#vBusCloud" x="250" y="30" />
+      <use href="#vBusCloud" x="424" y="16" />
+      <use href="#vBusCloud" x="570" y="30" />
+    </g></g>
+    <g class="veh-par veh-par-far"><g class="veh-layer veh-far">
+      <use href="#vBusFar" />
+      <use href="#vBusFar" x="320" />
+    </g></g>
+    <g class="veh-par veh-par-mid"><g class="veh-layer veh-mid">
+      <use href="#vBusMid" />
+      <use href="#vBusMid" x="320" />
+    </g></g>
+    <!-- Corredor segregado exclusivo -->
+    <rect x="0" y="148" width="320" height="4" fill="#F59E0B" />
+    <rect x="0" y="152" width="320" height="33" fill="#334155" />
+    <line class="veh-road" style="--dash:-34px" x1="0" y1="168" x2="320" y2="168" stroke="#FDE047" stroke-width="2.2" stroke-dasharray="20 14" stroke-linecap="round" />
+    <!-- Líneas de velocidad -->
+    <g stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round">
+      <line class="veh-speed" style="--d:0s" x1="6" y1="78" x2="30" y2="78" />
+      <line class="veh-speed" style="--d:.3s" x1="4" y1="100" x2="28" y2="100" />
+      <line class="veh-speed" style="--d:.6s" x1="8" y1="122" x2="30" y2="122" />
+    </g>
+    <ellipse cx="162" cy="152" rx="116" ry="5.5" fill="#0F172A" opacity="0.38" />
+    <!-- Hojitas eco sobre el techo -->
+    <g transform="translate(96,50)"><path class="veh-leaf" style="--d:0s" d="M0 6 C-6 0 -4 -8 4 -10 C8 -4 6 4 0 6Z" fill="#8CE52E" stroke="#1E241E" stroke-width="1.2" /></g>
+    <g transform="translate(206,50)"><path class="veh-leaf" style="--d:.9s" d="M0 6 C-6 0 -4 -8 4 -10 C8 -4 6 4 0 6Z" fill="#8CE52E" stroke="#1E241E" stroke-width="1.2" /></g>
+    <!-- Bus -->
+    <g class="veh-par veh-par-rig"><g class="veh-rumble">
+      <!-- Carrocería aerodinámica articulada BRT -->
+      <path d="M34 66 C34 59, 40 54, 48 54 H266 C276 54, 283 61, 286 72 L290 134 C290 139, 286 142, 281 142 H42 C37 142, 34 138, 34 133 V66 Z" fill="url(#vBusBody)" />
+      <!-- Fuelle articulado central -->
+      <rect x="142" y="55" width="14" height="86" fill="#1E293B" />
+      <line x1="146" y1="57" x2="146" y2="139" stroke="#475569" stroke-width="1.5" />
+      <line x1="152" y1="57" x2="152" y2="139" stroke="#475569" stroke-width="1.5" />
+      <!-- Franja inferior eco-ámbar -->
+      <rect x="34" y="116" width="255" height="12" fill="#F59E0B" />
+      <!-- Ventanales panorámicos -->
+      <rect x="44" y="65" width="42" height="38" rx="5" fill="url(#vBusGlass)" />
+      <rect x="92" y="65" width="42" height="38" rx="5" fill="url(#vBusGlass)" />
+      <rect x="164" y="65" width="52" height="38" rx="5" fill="url(#vBusGlass)" />
+      <path d="M222 65 H274 L280 103 H222 V65 Z" fill="url(#vBusGlass)" />
+      <!-- Letrero LED frontal de ruta -->
+      <rect x="242" y="58" width="32" height="6" rx="3" fill="#0F172A" />
+      <line class="veh-sign" x1="246" y1="61" x2="270" y2="61" stroke="#4ADE80" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="6 3" />
+      <!-- Reflejos en vidrio -->
+      <g class="veh-glint" style="--d:0s">
+        <line x1="52" y1="98" x2="72" y2="70" stroke="#BAE6FD" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round" />
+        <line x1="100" y1="98" x2="120" y2="70" stroke="#BAE6FD" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round" />
+        <line x1="174" y1="98" x2="194" y2="70" stroke="#BAE6FD" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round" />
+      </g>
+      <!-- Ruedas -->
+      <g transform="translate(84,142)"><g class="veh-wheel" style="--spin:.7s">
+        <circle r="16" fill="#0F172A" />
+        <circle r="8" fill="#CBD5E1" />
+        <line x1="-8" y1="0" x2="8" y2="0" stroke="#64748B" stroke-width="2" />
+        <line x1="0" y1="-8" x2="0" y2="8" stroke="#64748B" stroke-width="2" />
+      </g></g>
+      <g transform="translate(236,142)"><g class="veh-wheel" style="--spin:.7s">
+        <circle r="16" fill="#0F172A" />
+        <circle r="8" fill="#CBD5E1" />
+        <line x1="-8" y1="0" x2="8" y2="0" stroke="#64748B" stroke-width="2" />
+        <line x1="0" y1="-8" x2="0" y2="8" stroke="#64748B" stroke-width="2" />
+      </g></g>
+      <rect class="veh-blink" x="282" y="122" width="7" height="9" rx="2" fill="#FEF08A" />
+    </g></g>
+  </svg>
+                <span class="transport-co2-pill eco">-75% CO₂</span>
+              </div>
+              <div class="transport-card-body">
+                <div class="transport-card-title-row">
+                  <h3 data-i18n="veh.transit_title">Bus / Metropolitano</h3>
+                  <span class="transport-card-sub" data-i18n="veh.transit_sub">Carril exclusivo</span>
+                </div>
+
+                <ul class="transport-card-metrics">
+                  <li>
+                    <span class="metric-name" data-i18n="veh.metric_time">Tiempo típico (5 km)</span>
+                    <strong class="metric-value" data-i18n="veh.transit_time">20 min (segregado)</strong>
+                  </li>
+                  <li>
+                    <span class="metric-name" data-i18n="veh.metric_cost">Gasto por viaje</span>
+                    <strong class="metric-value" data-i18n="veh.transit_cost">S/ 3.20 (pasaje)</strong>
+                  </li>
+                  <li>
+                    <span class="metric-name" data-i18n="veh.metric_reward">Recompensa</span>
+                    <strong class="metric-value text-accent" data-i18n="veh.transit_reward">+10 pts por viaje</strong>
+                  </li>
+                </ul>
+
+                <p class="transport-card-desc" data-i18n="veh.transit_desc">
+                  Cruza distritos de norte a sur por corredores dedicados, liberando la ciudad de decenas de autos.
+                </p>
+              </div>
+            </article>
+
+            <!-- 4. Auto en Hora Punta (Dibujo Animado) -->
+            <article class="transport-card is-traffic">
+              <div class="transport-card-media media-sky-orange">
+                <!-- Ilustración Cartoon: Auto Atascado con Semáforo en Rojo y Nubes de Humo -->
+                <svg class="transport-cartoon-svg" viewBox="0 0 320 185" fill="none" role="img" aria-label="Ilustración estilizada de auto en hora punta" data-i18n-aria="aria.carArt">
+    <defs>
+      <linearGradient id="vCarSky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#FFEDD5" />
+        <stop offset="100%" stop-color="#F1F5F9" />
+      </linearGradient>
+      <linearGradient id="vCarBody" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#64748B" />
+        <stop offset="100%" stop-color="#334155" />
+      </linearGradient>
+      <g id="vCarCloud">
+        <g fill="#94A3B8" opacity="0.4">
+          <ellipse cx="0" cy="0" rx="17" ry="7" />
+          <ellipse cx="-11" cy="2" rx="9" ry="5" />
+          <ellipse cx="11" cy="3" rx="10" ry="5" />
+        </g>
+      </g>
+      <g id="vCarFar">
+        <rect x="16" y="52" width="40" height="98" rx="4" fill="#FDBA74" opacity="0.4" />
+        <rect x="64" y="70" width="34" height="80" rx="4" fill="#CBD5E1" opacity="0.5" />
+        <rect x="108" y="44" width="36" height="106" rx="4" fill="#FDBA74" opacity="0.3" />
+        <rect x="150" y="76" width="30" height="74" rx="4" fill="#CBD5E1" opacity="0.45" />
+        <rect x="290" y="58" width="24" height="92" rx="4" fill="#FDBA74" opacity="0.35" />
+      </g>
+    </defs>
+    <rect width="320" height="185" fill="url(#vCarSky)" />
+    <g class="veh-par veh-par-sky"><g class="veh-layer veh-sky">
+      <use href="#vCarCloud" x="90" y="22" />
+      <use href="#vCarCloud" x="230" y="44" />
+      <use href="#vCarCloud" x="410" y="22" />
+      <use href="#vCarCloud" x="550" y="44" />
+    </g></g>
+    <!-- Ciudad: avanza muy lento (12 km/h) -->
+    <g class="veh-par veh-par-far"><g class="veh-layer veh-far veh-far-slow">
+      <use href="#vCarFar" />
+      <use href="#vCarFar" x="320" />
+    </g></g>
+    <!-- Fila de autos delante en congestión -->
+    <g class="veh-creep">
+      <path d="M214 114 L228 94 H278 L292 114 H306 V138 H206 V114 Z" fill="#94A3B8" opacity="0.55" />
+      <rect class="veh-blink" x="208" y="118" width="12" height="5" rx="2" fill="#EF4444" opacity="0.8" />
+    </g>
+    <!-- Pórtico semafórico urbano en rojo -->
+    <line x1="274" y1="22" x2="274" y2="148" stroke="#475569" stroke-width="4" />
+    <line x1="224" y1="28" x2="274" y2="28" stroke="#475569" stroke-width="4" stroke-linecap="round" />
+    <rect x="232" y="20" width="22" height="46" rx="6" fill="#1E293B" />
+    <circle class="veh-glow" cx="243" cy="31" r="11" fill="#EF4444" opacity="0.24" />
+    <circle cx="243" cy="31" r="6" fill="#EF4444" />
+    <circle cx="243" cy="43" r="5" fill="#475569" />
+    <circle cx="243" cy="55" r="5" fill="#475569" />
+    <!-- Calzada congestionada -->
+    <rect x="0" y="148" width="320" height="37" fill="#334155" />
+    <line class="veh-road veh-road-slow" style="--dash:-30px" x1="0" y1="167" x2="320" y2="167" stroke="#94A3B8" stroke-width="2" stroke-dasharray="16 14" />
+    <!-- Estelas de emisiones / humo -->
+    <ellipse cx="38" cy="128" rx="18" ry="11" fill="#94A3B8" opacity="0.45" />
+    <ellipse cx="24" cy="114" rx="14" ry="9" fill="#64748B" opacity="0.32" />
+    <ellipse cx="48" cy="110" rx="12" ry="8" fill="#94A3B8" opacity="0.3" />
+    <g transform="translate(46,132)">
+      <circle class="veh-puff" style="--d:0s" r="9" fill="#64748B" />
+      <circle class="veh-puff" style="--d:.6s" r="8" fill="#94A3B8" />
+      <circle class="veh-puff" style="--d:1.2s" r="10" fill="#64748B" />
+    </g>
+    <!-- Sedán estilizado principal -->
+    <ellipse cx="146" cy="150" rx="86" ry="5.5" fill="#0F172A" opacity="0.4" />
+    <g class="veh-par veh-par-rig"><g class="veh-shake">
+      <path d="M56 114 L84 78 C89 72, 96 70, 105 70 H174 C184 70, 192 73, 199 81 L222 108 L244 113 C250 115, 254 120, 254 126 V139 C254 142, 251 144, 248 144 H54 C50 144, 48 141, 48 137 V122 C48 117, 51 114, 56 114 Z" fill="url(#vCarBody)" />
+      <!-- Ventanillas polarizadas -->
+      <path d="M90 78 H138 V106 H70 L90 78 Z" fill="#0F172A" />
+      <path d="M145 78 H178 C184 78, 189 80, 194 86 L210 106 H145 V78 Z" fill="#0F172A" />
+      <!-- Luces de freno traseras y faros -->
+      <rect class="veh-glow" x="44" y="114" width="20" height="15" rx="6" fill="#EF4444" opacity="0.25" />
+      <rect x="48" y="118" width="12" height="7" rx="2.5" fill="#EF4444" />
+      <rect x="242" y="119" width="11" height="7" rx="2.5" fill="#FDE047" />
+      <!-- Ruedas -->
+      <g transform="translate(96,142)"><g class="veh-wheel" style="--spin:2.2s">
+        <circle r="18" fill="#0F172A" />
+        <circle r="10" fill="#CBD5E1" />
+        <line x1="-10" y1="0" x2="10" y2="0" stroke="#64748B" stroke-width="2" />
+        <line x1="0" y1="-10" x2="0" y2="10" stroke="#64748B" stroke-width="2" />
+      </g></g>
+      <g transform="translate(204,142)"><g class="veh-wheel" style="--spin:2.2s">
+        <circle r="18" fill="#0F172A" />
+        <circle r="10" fill="#CBD5E1" />
+        <line x1="-10" y1="0" x2="10" y2="0" stroke="#64748B" stroke-width="2" />
+        <line x1="0" y1="-10" x2="0" y2="10" stroke="#64748B" stroke-width="2" />
+      </g></g>
+    </g></g>
+    <!-- Bocinazo -->
+    <g class="veh-beep" aria-hidden="true">
+      <path d="M78 54 H128 A13 13 0 0 0 128 28 H78 A13 13 0 0 0 78 54 Z" fill="#FFFFFF" stroke="#1E241E" stroke-width="2.2" />
+      <path d="M120 54 L128 64 L132 53" fill="#FFFFFF" stroke="#1E241E" stroke-width="2.2" stroke-linejoin="round" />
+      <path d="M118 52.5 H131" stroke="#FFFFFF" stroke-width="3.5" />
+      <text x="103" y="46" text-anchor="middle" font-size="15" font-weight="800" fill="#EF4444">BEEP!</text>
+    </g>
+  </svg>
+                <span class="transport-co2-pill warn">152 g CO₂ / km</span>
+              </div>
+              <div class="transport-card-body">
+                <div class="transport-card-title-row">
+                  <h3 data-i18n="veh.car_title">Auto en tráfico</h3>
+                  <span class="transport-card-sub text-warn" data-i18n="veh.car_sub">Lento en hora punta</span>
+                </div>
+
+                <ul class="transport-card-metrics">
+                  <li>
+                    <span class="metric-name" data-i18n="veh.metric_time">Tiempo típico (5 km)</span>
+                    <strong class="metric-value text-warn" data-i18n="veh.car_time">35+ min (tráfico)</strong>
+                  </li>
+                  <li>
+                    <span class="metric-name" data-i18n="veh.metric_cost">Gasto por viaje</span>
+                    <strong class="metric-value text-warn" data-i18n="veh.car_cost">S/ 18+ (gasolina)</strong>
+                  </li>
+                  <li>
+                    <span class="metric-name" data-i18n="veh.metric_reward">Recompensa</span>
+                    <strong class="metric-value" data-i18n="veh.car_reward">0 pts (estrés)</strong>
+                  </li>
+                </ul>
+
+                <p class="transport-card-desc" data-i18n="veh.car_desc">
+                  Avanza a solo 12 km/h atascado en semáforos. El 85% circula con una sola persona a bordo.
+                </p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. CALCULADORA DE IMPACTO ANUAL ==================== -->
+      <section id="alquimia" tabindex="-1" class="section">
+        <div class="container">
+          <div class="section-header" data-scroll-reveal>
+            <div>
+              <span class="section-eyebrow" data-i18n="calc.eyebrow">Tu súper poder ambiental</span>
+              <h2 data-i18n="calc.title">¡Mira todo lo que logras en un año!</h2>
+            </div>
+            <p class="section-subtitle" data-i18n="calc.subtitle">
+              Mueve las barritas según tus viajes por semana y descubre cuántos árboles y horas libres ganas al año.
+            </p>
+          </div>
+
+          <div class="alchemy-workbench" data-scroll-reveal>
+            <div class="alchemy-controls-panel">
+              <div class="alchemy-preset-row" role="group" aria-label="Perfiles de viaje" data-i18n-aria="aria.profiles">
+                <button type="button" class="alchemy-preset" data-trips="4" data-km="3.5">
+                  <span data-i18n="calc.preset_student">Estudiante (4 viajes/sem)</span>
+                </button>
+                <button type="button" class="alchemy-preset is-active" data-trips="6" data-km="4.2">
+                  <span data-i18n="calc.preset_office">Oficina (6 viajes/sem)</span>
+                </button>
+                <button type="button" class="alchemy-preset" data-trips="10" data-km="6.5">
+                  <span data-i18n="calc.preset_cyclist">Súper Ciclista (10 viajes/sem)</span>
+                </button>
+              </div>
+
+              <div class="alchemy-sliders">
+                <div class="slider-group">
+                  <div class="distance-label-row">
+                    <label for="alchemy-trips-range" data-i18n="calc.label_trips">Viajes sin auto por semana</label>
+                    <output id="alchemy-trips-out">6 viajes/sem</output>
+                  </div>
+                  <input
+                    type="range"
+                    id="alchemy-trips-range"
+                    min="1"
+                    max="14"
+                    step="1"
+                    value="6"
+                  />
+                </div>
+
+                <div class="slider-group">
+                  <div class="distance-label-row">
+                    <label for="alchemy-km-range" data-i18n="calc.label_dist">Distancia de cada viaje</label>
+                    <output id="alchemy-km-out">4.2 km</output>
+                  </div>
+                  <input
+                    type="range"
+                    id="alchemy-km-range"
+                    min="1.0"
+                    max="18.0"
+                    step="0.2"
+                    value="4.2"
+                  />
+                </div>
+              </div>
+
+              <div class="alchemy-summary-card">
+                <div class="alchemy-summary-col">
+                  <span data-i18n="calc.avoided_label">Humo que evitas al año</span>
+                  <strong class="alchemy-summary-value"><span id="alchemy-annual-kg" class="fig-num">199.2</span> <span class="fig-unit">kg CO₂</span></strong>
+                </div>
+                <div class="alchemy-summary-col">
+                  <span data-i18n="calc.fuel_label">Gasolina ahorrada</span>
+                  <strong id="alchemy-fuel-liters" class="alchemy-summary-value"><span class="fig-num">85</span> <span class="fig-unit">L / año</span></strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="alchemy-cards-grid">
+              <article class="impact-stat-card card-tint-green">
+                <div class="impact-card-head">
+                  <span class="impact-stat-label" data-i18n="calc.card_pet_label">Botellas recicladas equiv.</span>
+                  <span class="impact-icon-chip">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M19.5 4.5C13 4.5 7.5 7.8 5.5 14.2C5 15.9 5 17.7 5.5 19.5C7.3 20 9.1 20 10.8 19.5C17.2 17.5 20.5 12 19.5 4.5Z" fill="#8CE52E" stroke="#1E241E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path d="M4.5 19.5C8.5 15.5 12 12 15.5 9.5" stroke="#1E241E" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                  </span>
+                </div>
+                <strong class="cutout-figure" id="eq-pet-bottles"><span class="fig-num">2,406</span> <span class="fig-unit">botellas</span></strong>
+                <p data-i18n="calc.card_pet_desc">
+                  Equivale a reciclar miles de botellas plásticas para que no contaminen nuestro planeta.
+                </p>
+              </article>
+
+              <article class="impact-stat-card card-tint-yellow">
+                <div class="impact-card-head">
+                  <span class="impact-stat-label" data-i18n="calc.card_trees_label">Árboles felices en Lima</span>
+                  <span class="impact-icon-chip">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M12 3.5C8.686 3.5 6 6.186 6 9.5C6 12.433 8.106 14.873 10.885 15.394L12 15.5L13.115 15.394C15.894 14.873 18 12.433 18 9.5C18 6.186 15.314 3.5 12 3.5Z" fill="#8CE52E" stroke="#1E241E" stroke-width="2"/>
+                      <path d="M12 11.5V20.5M9 20.5H15" stroke="#1E241E" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                  </span>
+                </div>
+                <strong class="cutout-figure" id="eq-trees"><span class="fig-num">9.5</span> <span class="fig-unit">árboles</span></strong>
+                <p data-i18n="calc.card_trees_desc">
+                  Trabajando todo un año para limpiar el aire que respiramos en nuestros parques.
+                </p>
+              </article>
+
+              <article class="impact-stat-card card-tint-blue">
+                <div class="impact-card-head">
+                  <span class="impact-stat-label" data-i18n="calc.card_time_label">Horas libres para ti</span>
+                  <span class="impact-icon-chip">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <circle cx="12" cy="12" r="8.5" fill="#74C7EC" stroke="#1E241E" stroke-width="2"/>
+                      <path d="M12 7.5V12L15.2 14" stroke="#1E241E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                </div>
+                <strong class="cutout-figure" id="alchemy-traffic-hours"><span class="fig-num">42</span> <span class="fig-unit">h / año</span></strong>
+                <p data-i18n="calc.card_time_desc">
+                  Tiempo que ganas fuera del tráfico para descansar, estudiar o compartir con amigos.
+                </p>
+              </article>
+
+              <article class="impact-stat-card card-tint-orange">
+                <div class="impact-card-head">
+                  <span class="impact-stat-label" data-i18n="calc.card_reward_label">Puntos para premios</span>
+                  <span class="impact-icon-chip">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M3.5 7.5C3.5 6.395 4.395 5.5 5.5 5.5H18.5C19.605 5.5 20.5 6.395 20.5 7.5V9.8C19.1 10.1 18.2 11 18.2 12C18.2 13 19.1 13.9 20.5 14.2V16.5C20.5 17.605 19.605 18.5 18.5 18.5H5.5C4.395 18.5 3.5 17.605 3.5 16.5V14.2C4.9 13.9 5.8 13 5.8 12C5.8 11 4.9 10.1 3.5 9.8V7.5Z" fill="#FFD24C" stroke="#1E241E" stroke-width="2" stroke-linejoin="round"/>
+                      <path d="M10 8.5V15.5" stroke="#1E241E" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 2.5"/>
+                    </svg>
+                  </span>
+                </div>
+                <strong class="cutout-figure text-eco" id="eq-green-points"><span class="fig-num">+4,678</span> <span class="fig-unit">pts</span></strong>
+                <p data-i18n="calc.card_reward_desc">
+                  Puntos listos para cambiar por tus premios favoritos dentro de la Web App.
+                </p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="footer" role="contentinfo">
+      <div class="footer-scene" aria-hidden="true">
+        <span class="footer-sun"></span>
+        <svg class="footer-skyline" viewBox="0 0 1200 90" preserveAspectRatio="none">
+          <path d="M0 90V58H51V38H88V58H126V24H159V58H210V44H253V58H316V18H351V58H407V36H452V58H513V28H551V58H601V42H644V58H715V20H750V58H801V40H846V58H904V30H942V58H1005V46H1056V58H1117V26H1149V58H1200V90z" />
+        </svg>
+        <div class="footer-road"></div>
+        <span class="footer-rider rider-a">
+          <svg viewBox="0 0 48 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10" cy="22" r="6" />
+            <circle cx="38" cy="22" r="6" />
+            <path d="M10 22l10 0 6-10h8M20 22h10l-4-10M30 22h8M26 12l-3-7" />
+            <circle cx="22" cy="2.5" r="2.5" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="footer-rider rider-b">
+          <svg viewBox="0 0 48 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10" cy="22" r="6" />
+            <circle cx="38" cy="22" r="6" />
+            <path d="M10 22l10 0 6-10h8M20 22h10l-4-10M30 22h8M26 12l-3-7" />
+            <circle cx="22" cy="2.5" r="2.5" fill="currentColor" />
+          </svg>
+        </span>
+      </div>
+      <div class="container footer-grid">
+        <div class="footer-brand-col">
+          <a class="footer-logo" href="#inicio">
+            <span class="brand-cartoon-badge sm">
+              <img
+                class="brand-logo-sm"
+                src="./media/logo-ecocommute.png"
+                alt=""
+                width="20"
+                height="24"
+              />
+            </span>
+            <strong>EcoCommute Lima</strong>
+          </a>
+          <p class="footer-tagline" data-i18n="footer.tagline">
+            Muévete sin humo, suma puntos y ayuda a que Lima respire mejor en cada viaje.
+          </p>
+          <a class="footer-cta" href="./app/#/dashboard" data-i18n="nav.openApp">¡Abrir Web App!</a>
+        </div>
+
+        <nav class="footer-col" aria-label="Enlaces secundarios" data-i18n-aria="aria.footerNav">
+          <h2 class="footer-heading" data-i18n="footer.explore">Explora</h2>
+          <ul>
+            <li><a href="#como-funciona" data-i18n="nav.how">Cómo funciona</a></li>
+            <li><a href="#simulador" data-i18n="nav.routes">Mapa</a></li>
+            <li><a href="#vehiculos" data-i18n="nav.vehicles">Transporte</a></li>
+            <li><a href="#alquimia" data-i18n="nav.impact">Calculadora</a></li>
+          </ul>
+        </nav>
+
+        <div class="footer-col">
+          <h2 class="footer-heading" data-i18n="footer.app">En la app</h2>
+          <ul>
+            <li><a href="./app/#/routes" data-i18n="footer.link_routes">Planificar rutas</a></li>
+            <li><a href="./app/#/rewards" data-i18n="footer.link_rewards">Recompensas</a></li>
+            <li><a href="./app/#/leaderboard" data-i18n="footer.link_ranking">Ranking por distrito</a></li>
+            <li><a href="./terms.html" data-i18n="nav.terms">Términos y Privacidad</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col footer-pledge">
+          <h2 class="footer-heading" data-i18n="footer.pledge_title">Nuestro compromiso</h2>
+          <p data-i18n="footer.pledge_body">
+            Alineados con el ODS 11.2: transporte seguro, accesible y sostenible para todas las personas de Lima.
+          </p>
+        </div>
+      </div>
+
+      <div class="container footer-bottom">
+        <span data-i18n="footer.copy">© 2026 EcoCommute · Ciudad Limpia y Feliz</span>
+        <span class="footer-made" data-i18n="footer.made">Hecho con cariño en Lima, Perú</span>
+      </div>
+    </footer>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      crossorigin=""
+      defer
+    ></script>
+    <script src="./i18n.js?v=20261110b" defer></script>
+  </body>
+</html>

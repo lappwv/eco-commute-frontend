@@ -1,0 +1,11 @@
+node_modules/
+/dist/
+.vercel/
+.angular/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+.env
+.env.*

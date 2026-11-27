@@ -1,0 +1,262 @@
+<div class="eco-shell">
+  <!-- Fondo Cartográfico Estilizado de Lima (Avenidas, Parques y Curvas Topográficas Sutiles) -->
+  <div class="eco-map-backdrop" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" class="map-backdrop-svg">
+      <defs>
+        <linearGradient id="parkGradA" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#16A34A" stop-opacity="0.08" />
+          <stop offset="100%" stop-color="#0D9488" stop-opacity="0.03" />
+        </linearGradient>
+        <linearGradient id="corridorGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#15803D" stop-opacity="0.05" />
+          <stop offset="50%" stop-color="#16A34A" stop-opacity="0.16" />
+          <stop offset="100%" stop-color="#0284C7" stop-opacity="0.06" />
+        </linearGradient>
+      </defs>
+
+      <!-- Retícula urbana fina -->
+      <g stroke="currentColor" stroke-width="0.9" opacity="0.055">
+        <line x1="0" y1="130" x2="1440" y2="130" />
+        <line x1="0" y1="290" x2="1440" y2="290" />
+        <line x1="0" y1="470" x2="1440" y2="470" />
+        <line x1="0" y1="650" x2="1440" y2="650" />
+        <line x1="0" y1="810" x2="1440" y2="810" />
+        <line x1="170" y1="0" x2="170" y2="900" />
+        <line x1="390" y1="0" x2="390" y2="900" />
+        <line x1="690" y1="0" x2="690" y2="900" />
+        <line x1="1010" y1="0" x2="1010" y2="900" />
+        <line x1="1270" y1="0" x2="1270" y2="900" />
+        <!-- Diagonales tipo Av. Arequipa / Av. Salaverry -->
+        <line x1="260" y1="0" x2="680" y2="900" />
+        <line x1="940" y1="0" x2="1320" y2="900" />
+      </g>
+
+      <!-- Polígonos estilizados de áreas verdes metropolitanas -->
+      <path d="M55 150 L185 118 L235 205 L125 258 L42 215 Z" fill="url(#parkGradA)" />
+      <path d="M1160 495 L1335 458 L1395 568 L1245 628 L1148 565 Z" fill="url(#parkGradA)" />
+      <path d="M90 665 L245 632 L295 725 L160 778 L75 730 Z" fill="url(#parkGradA)" />
+
+      <!-- Corredor ciclista estilizado principal -->
+      <path
+        d="M-60 250 C 190 250, 260 115, 510 115 C 770 115, 820 385, 1080 385 C 1250 385, 1345 255, 1500 255"
+        stroke="url(#corridorGlow)"
+        stroke-width="14"
+        stroke-linecap="round"
+      />
+      <path
+        d="M-60 250 C 190 250, 260 115, 510 115 C 770 115, 820 385, 1080 385 C 1250 385, 1345 255, 1500 255"
+        stroke="#16A34A"
+        stroke-width="1.6"
+        stroke-dasharray="8 8"
+        stroke-linecap="round"
+        opacity="0.22"
+      />
+
+      <!-- Corredor secundario sur -->
+      <path
+        d="M-40 760 C 240 760, 320 565, 600 565 C 860 565, 950 775, 1215 775 C 1340 775, 1410 705, 1500 690"
+        stroke="currentColor"
+        stroke-width="8"
+        stroke-linecap="round"
+        opacity="0.045"
+      />
+      <path
+        d="M-40 760 C 240 760, 320 565, 600 565 C 860 565, 950 775, 1215 775 C 1340 775, 1410 705, 1500 690"
+        stroke="currentColor"
+        stroke-width="1.3"
+        stroke-dasharray="6 8"
+        stroke-linecap="round"
+        opacity="0.14"
+      />
+
+      <!-- Nodos de interconexión discretos -->
+      <g opacity="0.28">
+        <circle cx="510" cy="115" r="9" fill="#FFFFFF" stroke="#16A34A" stroke-width="2" />
+        <circle cx="510" cy="115" r="3.2" fill="#16A34A" />
+        <circle cx="1080" cy="385" r="9" fill="#FFFFFF" stroke="#16A34A" stroke-width="2" />
+        <circle cx="1080" cy="385" r="3.2" fill="#0284C7" />
+        <circle cx="600" cy="565" r="7.5" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.8" />
+      </g>
+      <!-- Ciclistas que recorren los corredores (movimiento permanente) -->
+      <g class="backdrop-riders">
+        <circle r="14" fill="#16A34A" opacity="0.14">
+          <animateMotion dur="80s" repeatCount="indefinite" begin="0s" path="M-60 250 C 190 250, 260 115, 510 115 C 770 115, 820 385, 1080 385 C 1250 385, 1345 255, 1500 255" />
+        </circle>
+        <circle r="5" fill="#16A34A" opacity="0.7">
+          <animateMotion dur="80s" repeatCount="indefinite" begin="0s" path="M-60 250 C 190 250, 260 115, 510 115 C 770 115, 820 385, 1080 385 C 1250 385, 1345 255, 1500 255" />
+        </circle>
+        <circle r="14" fill="#16A34A" opacity="0.14">
+          <animateMotion dur="80s" repeatCount="indefinite" begin="-40s" path="M-60 250 C 190 250, 260 115, 510 115 C 770 115, 820 385, 1080 385 C 1250 385, 1345 255, 1500 255" />
+        </circle>
+        <circle r="5" fill="#16A34A" opacity="0.7">
+          <animateMotion dur="80s" repeatCount="indefinite" begin="-40s" path="M-60 250 C 190 250, 260 115, 510 115 C 770 115, 820 385, 1080 385 C 1250 385, 1345 255, 1500 255" />
+        </circle>
+        <circle r="14" fill="#16A34A" opacity="0.14">
+          <animateMotion dur="100s" repeatCount="indefinite" begin="-30s" path="M-40 760 C 240 760, 320 565, 600 565 C 860 565, 950 775, 1215 775 C 1340 775, 1410 705, 1500 690" />
+        </circle>
+        <circle r="5" fill="#16A34A" opacity="0.7">
+          <animateMotion dur="100s" repeatCount="indefinite" begin="-30s" path="M-40 760 C 240 760, 320 565, 600 565 C 860 565, 950 775, 1215 775 C 1340 775, 1410 705, 1500 690" />
+        </circle>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="eco-navbar" role="banner">
+    <div class="eco-nav-inner">
+      <div class="brand-cluster">
+        <a routerLink="/dashboard" class="eco-brand" (click)="closeMobileMenu()">
+          <span class="brand-mark-wrap">
+            <img src="logo-ecocommute.png" alt="EcoCommute" class="brand-logo-img" />
+          </span>
+          <span class="brand-text">
+            <strong>EcoCommute</strong>
+            <small class="brand-sub">Lima Metropolitana</small>
+          </span>
+        </a>
+        <a href="/" class="landing-back-pill" [title]="i18n.t('nav.backToLanding')">
+          <app-icon name="home" [size]="18"></app-icon>
+          <span>{{ i18n.t('nav.landing') }}</span>
+        </a>
+      </div>
+
+      <button
+        type="button"
+        class="mobile-menu-toggle"
+        (click)="toggleMobileMenu()"
+        [attr.aria-label]="i18n.t('nav.menuToggle')"
+      >
+        <app-icon [name]="mobileMenuOpen ? 'close' : 'menu'" [size]="20"></app-icon>
+      </button>
+
+      <nav class="eco-nav-links" [class.open]="mobileMenuOpen" [attr.aria-label]="i18n.t('nav.main')">
+        <a routerLink="/dashboard" routerLinkActive="active" (click)="closeMobileMenu()">
+          <app-icon name="dashboard" [size]="16"></app-icon>
+          <span>{{ i18n.t('nav.dashboard') }}</span>
+        </a>
+        <a routerLink="/routes" routerLinkActive="active" (click)="closeMobileMenu()">
+          <app-icon name="route" [size]="16"></app-icon>
+          <span>{{ i18n.t('nav.routes') }}</span>
+        </a>
+        <a routerLink="/trips" routerLinkActive="active" (click)="closeMobileMenu()">
+          <app-icon name="bike" [size]="16"></app-icon>
+          <span>{{ i18n.t('nav.trips') }}</span>
+        </a>
+        <a routerLink="/gamification" routerLinkActive="active" (click)="closeMobileMenu()">
+          <app-icon name="medal" [size]="16"></app-icon>
+          <span>{{ i18n.t('nav.gamification') }}</span>
+        </a>
+        <a routerLink="/leaderboard" routerLinkActive="active" (click)="closeMobileMenu()">
+          <app-icon name="trophy" [size]="16"></app-icon>
+          <span>{{ i18n.t('nav.leaderboard') }}</span>
+        </a>
+        <a routerLink="/rewards" routerLinkActive="active" (click)="closeMobileMenu()">
+          <app-icon name="ticket" [size]="16"></app-icon>
+          <span>{{ i18n.t('nav.rewards') }}</span>
+        </a>
+        <a
+          *ngIf="auth.isAdmin"
+          routerLink="/admin"
+          routerLinkActive="active"
+          class="admin-pill"
+          (click)="closeMobileMenu()"
+        >
+          <app-icon name="shield" [size]="16"></app-icon>
+          <span>{{ i18n.t('nav.admin') }}</span>
+        </a>
+      </nav>
+
+      <div class="nav-utilities">
+        <div class="lang-switcher" role="group" aria-label="Idioma / Language">
+          <button
+            type="button"
+            class="lang-flag-btn"
+            [class.active]="i18n.currentLocale === 'es_419'"
+            [attr.aria-pressed]="i18n.currentLocale === 'es_419'"
+            aria-label="Español"
+            title="Español"
+            (click)="i18n.setLocale('es_419')"
+          >
+            <svg viewBox="0 0 30 20" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="30" height="20" fill="#AA151B" />
+              <rect y="5" width="30" height="10" fill="#F1BF00" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="lang-flag-btn"
+            [class.active]="i18n.currentLocale === 'en_US'"
+            [attr.aria-pressed]="i18n.currentLocale === 'en_US'"
+            aria-label="English"
+            title="English"
+            (click)="i18n.setLocale('en_US')"
+          >
+            <svg viewBox="0 0 30 20" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="30" height="20" fill="#B22234" />
+              <rect y="2" width="30" height="2" fill="#FFFFFF" />
+              <rect y="6" width="30" height="2" fill="#FFFFFF" />
+              <rect y="10" width="30" height="2" fill="#FFFFFF" />
+              <rect y="14" width="30" height="2" fill="#FFFFFF" />
+              <rect y="18" width="30" height="2" fill="#FFFFFF" />
+              <rect width="13" height="11" fill="#3C3B6E" />
+            </svg>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="util-btn icon-only"
+          (click)="toggleTheme()"
+          [attr.aria-label]="activeTheme === 'dark' ? i18n.t('theme.toLight') : i18n.t('theme.toDark')"
+          [title]="i18n.t('theme.toggleTitle')"
+        >
+          <app-icon [name]="activeTheme === 'dark' ? 'sun' : 'moon'" [size]="16"></app-icon>
+        </button>
+
+        <a
+          routerLink="/login"
+          class="user-pill"
+          *ngIf="auth.currentUser as u"
+          [title]="i18n.t('nav.viewAccount')"
+        >
+          <span class="user-avatar-badge">
+            <img [src]="u.avatarUrl" [alt]="u.fullName" class="avatar-xs" />
+          </span>
+          <span class="user-pill-name">{{ u.fullName }}</span>
+          <span class="user-pill-pts">
+            <app-icon name="bolt" [size]="13"></app-icon>
+            {{ u.currentPoints }} pts
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="eco-main" role="main">
+    <router-outlet></router-outlet>
+  </main>
+
+  <!-- Editorial Footer -->
+  <footer class="eco-footer" role="contentinfo">
+    <div class="eco-footer-inner">
+      <div class="footer-brand-line">
+        <span class="footer-logo-chip">
+          <app-icon name="brand" [size]="18"></app-icon>
+        </span>
+        <div>
+          <strong>EcoCommute Lima</strong>
+          <span class="footer-sep">·</span>
+          <span>{{ i18n.t('footer.tagline') }}</span>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="/">{{ i18n.t('footer.home') }}</a>
+        <a routerLink="/routes">{{ i18n.t('footer.routes') }}</a>
+        <a routerLink="/trips">{{ i18n.t('footer.trips') }}</a>
+        <a routerLink="/rewards">{{ i18n.t('footer.rewards') }}</a>
+        <a routerLink="/terms">{{ i18n.t('footer.terms') }}</a>
+      </div>
+    </div>
+  </footer>
+</div>
