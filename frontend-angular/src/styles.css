@@ -8606,3 +8606,73 @@ button[mat-stroked-button] .mdc-button__label {
     padding: 0.4rem 0.78rem !important;
   }
 }
+
+/* 7. Buscador Autocompletable de Lugares y Distritos de Lima (MatAutocomplete) */
+.eco-place-option {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.25rem 0;
+  line-height: 1.25;
+}
+
+.eco-place-pin {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.eco-place-pin.dest {
+  background: rgba(2, 132, 199, 0.12);
+  color: #0284c7;
+}
+
+[data-theme="dark"] .eco-place-pin {
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+}
+
+[data-theme="dark"] .eco-place-pin.dest {
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+}
+
+.eco-place-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.eco-place-copy strong {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eco-place-copy small {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.mat-mdc-autocomplete-panel.eco-place-autocomplete {
+  border-radius: 14px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--bg-card) !important;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18) !important;
+  max-height: 310px !important;
+}
+
+.mat-mdc-autocomplete-panel.eco-place-autocomplete .mat-mdc-option {
+  min-height: 52px !important;
+  padding: 0.35rem 0.85rem !important;
+}
