@@ -57,4 +57,18 @@ describe('authInterceptor', () => {
     expect(isBackendUrl('https://api.ejemplo.com.atacante.net/x', 'https://api.ejemplo.com')).toBeFalse();
     expect(isBackendUrl('https://api.ejemplo.com/api/v1/x', 'https://api.ejemplo.com/')).toBeTrue();
   });
+
+  it('envia Accept-Language segun el idioma de la app solo al backend', () => {
+    localStorage.setItem('ecocommute_locale', 'en_US');
+    http.get(`${auth.apiBase}/api/v1/rewards`).subscribe();
+    const req = httpMock.expectOne(`${auth.apiBase}/api/v1/rewards`);
+    expect(req.request.headers.get('Accept-Language')).toBe('en-US');
+    req.flush([]);
+
+    const url = 'https://photon.komoot.io/api/?q=Lince';
+    http.get(url).subscribe();
+    const ext = httpMock.expectOne(url);
+    expect(ext.request.headers.has('Accept-Language')).toBeFalse();
+    ext.flush({});
+  });
 });
