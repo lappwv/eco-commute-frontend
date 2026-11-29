@@ -12,10 +12,10 @@ import { MatSelectModule } from '@angular/material/select';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
 import { I18nService } from '../../services/i18n.service';
+import { LimaPlaceSuggestion, LimaPlacesService } from '../../services/lima-places.service';
 import { TransportMode, TripRequest, TripResponse } from '../../models/api.models';
 import { EcoIconComponent } from '../icon/eco-icon.component';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
-import { LimaPlaceSuggestion } from '../routes-planner/routes-planner.component';
 
 type PeriodFilter = 'ALL' | 'LAST_7' | 'LAST_30';
 type ModeFilter = TransportMode | 'ALL';
@@ -81,6 +81,8 @@ type ModeFilter = TransportMode | 'ALL';
                   matInput
                   type="text"
                   [(ngModel)]="form.originName"
+                  (ngModelChange)="onTripOriginQuery($event)"
+                  (focus)="onTripOriginQuery(form.originName)"
                   name="originName"
                   required
                   [placeholder]="i18n.t('trips.originPlaceholder')"
@@ -91,7 +93,7 @@ type ModeFilter = TransportMode | 'ALL';
                   class="eco-place-autocomplete"
                   (optionSelected)="selectTripOrigin($event.option.value)"
                 >
-                  <mat-option *ngFor="let loc of getFilteredPlaces(form.originName)" [value]="loc.name">
+                  <mat-option *ngFor="let loc of tripOriginSuggestions" [value]="loc.name">
                     <div class="eco-place-option">
                       <span class="eco-place-pin"><app-icon name="pin" [size]="14"></app-icon></span>
                       <div class="eco-place-copy">
@@ -109,6 +111,8 @@ type ModeFilter = TransportMode | 'ALL';
                   matInput
                   type="text"
                   [(ngModel)]="form.destinationName"
+                  (ngModelChange)="onTripDestQuery($event)"
+                  (focus)="onTripDestQuery(form.destinationName)"
                   name="destinationName"
                   required
                   [placeholder]="i18n.t('trips.destinationPlaceholder')"
@@ -119,7 +123,7 @@ type ModeFilter = TransportMode | 'ALL';
                   class="eco-place-autocomplete"
                   (optionSelected)="selectTripDest($event.option.value)"
                 >
-                  <mat-option *ngFor="let loc of getFilteredPlaces(form.destinationName)" [value]="loc.name">
+                  <mat-option *ngFor="let loc of tripDestSuggestions" [value]="loc.name">
                     <div class="eco-place-option">
                       <span class="eco-place-pin dest"><app-icon name="flag" [size]="14"></app-icon></span>
                       <div class="eco-place-copy">
@@ -342,76 +346,59 @@ export class TripsComponent implements OnInit {
     CAR_SOLO: 0
   };
 
-  readonly limaPlaces: LimaPlaceSuggestion[] = [
-    { name: 'San Isidro (Centro Financiero)', district: 'San Isidro', tag: 'Zona Empresarial', keys: ['san isidro', 'centro financiero', 'canaval y moreyra'], lat: -12.0965, lng: -77.0285 },
-    { name: 'San Isidro (Óvalo Gutiérrez)', district: 'San Isidro', tag: 'Ciclovía Santa Cruz', keys: ['ovalo gutierrez', 'óvalo gutiérrez', 'santa cruz'], lat: -12.1112, lng: -77.0365 },
-    { name: 'Miraflores (Parque Kennedy)', district: 'Miraflores', tag: 'Corredor Arequipa', keys: ['miraflores', 'parque kennedy', 'kennedy'], lat: -12.1215, lng: -77.0298 },
-    { name: 'Miraflores (Larcomar / Malecón)', district: 'Miraflores', tag: 'Ciclovía del Malecón', keys: ['larcomar', 'malecon', 'malecón de la reserva'], lat: -12.1318, lng: -77.0305 },
-    { name: 'Santiago de Surco (Óvalo Higuereta)', district: 'Santiago de Surco', tag: 'Estación Cabitos', keys: ['surco', 'santiago de surco', 'higuereta', 'cabitos'], lat: -12.1288, lng: -77.0005 },
-    { name: 'Santiago de Surco (Chacarilla)', district: 'Santiago de Surco', tag: 'Corredor Primavera', keys: ['chacarilla', 'primavera', 'caminos del inca'], lat: -12.1125, lng: -76.9895 },
-    { name: 'UPC Campus Monterrico (Surco)', district: 'Santiago de Surco', tag: 'Campus Universitario', keys: ['upc', 'upc monterrico', 'monterrico'], lat: -12.1041, lng: -76.9631 },
-    { name: 'Jockey Plaza (Javier Prado / Surco)', district: 'Santiago de Surco', tag: 'Intercambio Vial', keys: ['jockey plaza', 'javier prado', 'camacho', 'ulima'], lat: -12.0858, lng: -76.9765 },
-    { name: 'San Borja (La Rambla / Biblioteca Nacional)', district: 'San Borja', tag: 'Estación La Cultura', keys: ['san borja', 'la rambla', 'biblioteca nacional', 'la cultura'], lat: -12.0885, lng: -77.0045 },
-    { name: 'San Borja Norte (Pentagonito)', district: 'San Borja', tag: 'Circuito Ciclista', keys: ['san borja norte', 'pentagonito'], lat: -12.0975, lng: -76.9955 },
-    { name: 'Barranco (Plaza Municipal)', district: 'Barranco', tag: 'Ciclovía Grau', keys: ['barranco', 'plaza de barranco', 'puente de los suspiros'], lat: -12.1492, lng: -77.0218 },
-    { name: 'Jesús María (Av. Salaverry / Campo de Marte)', district: 'Jesús María', tag: 'Ciclovía Salaverry', keys: ['jesus maria', 'jesús maría', 'salaverry', 'campo de marte'], lat: -12.085, lng: -77.045 },
-    { name: 'UPC Campus San Isidro (Av. Salaverry)', district: 'San Isidro', tag: 'Campus Universitario', keys: ['upc san isidro', 'salaverry cuadra 22'], lat: -12.0895, lng: -77.0512 },
-    { name: 'Lince (Parque Mariscal Castilla / Risso)', district: 'Lince', tag: 'Eje Arequipa', keys: ['lince', 'risso', 'parque castilla', 'arequipa'], lat: -12.0845, lng: -77.0325 },
-    { name: 'Surquillo (Estación Angamos)', district: 'Surquillo', tag: 'Metropolitano / Línea 1', keys: ['surquillo', 'angamos', 'open plaza angamos'], lat: -12.1128, lng: -77.0155 },
-    { name: 'La Molina (UNALM / La Planicie)', district: 'La Molina', tag: 'Corredor Javier Prado', keys: ['la molina', 'molina', 'unalm', 'agraria'], lat: -12.0785, lng: -76.938 },
-    { name: 'Magdalena del Mar (Av. Brasil)', district: 'Magdalena del Mar', tag: 'Ciclovía Costanera', keys: ['magdalena', 'magdalena del mar', 'brasil'], lat: -12.0905, lng: -77.0685 },
-    { name: 'San Miguel (Plaza San Miguel / PUCP)', district: 'San Miguel', tag: 'Ciclovía Universitaria', keys: ['san miguel', 'plaza san miguel', 'pucp', 'catolica'], lat: -12.0768, lng: -77.0835 },
-    { name: 'UPC Campus San Miguel (Av. La Marina)', district: 'San Miguel', tag: 'Campus Universitario', keys: ['upc san miguel', 'la marina'], lat: -12.0772, lng: -77.0928 },
-    { name: 'Pueblo Libre (Museo Larco / Av. Bolívar)', district: 'Pueblo Libre', tag: 'Eje Bolívar', keys: ['pueblo libre', 'bolivar', 'museo larco'], lat: -12.0748, lng: -77.0635 },
-    { name: 'Ciudad Universitaria (UNMSM)', district: 'Lima Cercado', tag: 'Campus Universitario', keys: ['unmsm', 'san marcos', 'ciudad universitaria'], lat: -12.056, lng: -77.0845 },
-    { name: 'Centro Histórico (Plaza San Martín)', district: 'Lima Cercado', tag: 'Estación Central', keys: ['centro', 'cercado', 'plaza san martin', 'plaza mayor'], lat: -12.0515, lng: -77.0346 },
-    { name: 'Breña (Plaza Bolognesi)', district: 'Breña', tag: 'Corredor Metropolitano', keys: ['brena', 'breña', 'plaza bolognesi'], lat: -12.0598, lng: -77.0468 },
-    { name: 'La Victoria (Estadio Nacional / Santa Catalina)', district: 'La Victoria', tag: 'Hub Metropolitano', keys: ['la victoria', 'santa catalina', 'estadio nacional'], lat: -12.0708, lng: -77.0245 },
-    { name: 'Chorrillos (Malecón Grau / Matellini)', district: 'Chorrillos', tag: 'Terminal Sur', keys: ['chorrillos', 'matellini', 'agua dulce'], lat: -12.1725, lng: -77.0185 },
-    { name: 'UPC Campus Villa (Chorrillos)', district: 'Chorrillos', tag: 'Campus Universitario', keys: ['upc villa', 'los cedros'], lat: -12.1968, lng: -77.0092 },
-    { name: 'Los Olivos (MegaPlaza / Plaza Norte)', district: 'Los Olivos', tag: 'Lima Norte', keys: ['los olivos', 'megaplaza', 'plaza norte'], lat: -11.9915, lng: -77.0645 },
-    { name: 'San Martín de Porres (Campus UNI)', district: 'San Martín de Porres', tag: 'Campus Universitario', keys: ['san martin de porres', 'uni', 'habich'], lat: -12.0185, lng: -77.0545 },
-    { name: 'San Juan de Lurigancho (Estación Bayóvar)', district: 'San Juan de Lurigancho', tag: 'Línea 1 Metro', keys: ['san juan de lurigancho', 'sjl', 'bayovar'], lat: -12.0015, lng: -77.0055 },
-    { name: 'Callao (Bellavista / Aeropuerto)', district: 'Callao', tag: 'Provincia Constitucional', keys: ['callao', 'bellavista', 'aeropuerto'], lat: -12.0555, lng: -77.1185 }
-  ];
+  private tripOriginTimer: ReturnType<typeof setTimeout> | null = null;
+  private tripDestTimer: ReturnType<typeof setTimeout> | null = null;
+  tripOriginSuggestions: LimaPlaceSuggestion[] = [];
+  tripDestSuggestions: LimaPlaceSuggestion[] = [];
 
-  getFilteredPlaces(query: string): LimaPlaceSuggestion[] {
-    const clean = (query || '')
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .trim();
-    if (!clean) {
-      return this.limaPlaces.slice(0, 8);
-    }
-    const matches = this.limaPlaces.filter(loc => {
-      const hay = `${loc.name} ${loc.district} ${loc.tag} ${loc.keys.join(' ')}`
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '');
-      return hay.includes(clean);
-    });
-    return (matches.length ? matches : this.limaPlaces).slice(0, 8);
+  constructor(
+    private api: ApiService,
+    private auth: AuthService,
+    public i18n: I18nService,
+    private limaPlaces: LimaPlacesService,
+    private dialog: MatDialog,
+    @Optional() private route?: ActivatedRoute
+  ) {
+    this.tripOriginSuggestions = this.limaPlaces.baseCatalog.slice(0, 8);
+    this.tripDestSuggestions = this.limaPlaces.baseCatalog.slice(0, 8);
+  }
+
+  onTripOriginQuery(query: string): void {
+    this.tripOriginSuggestions = this.limaPlaces.filterLocal(query, 8);
+    if (this.tripOriginTimer) clearTimeout(this.tripOriginTimer);
+    if (!query || query.trim().length < 2) return;
+    this.tripOriginTimer = setTimeout(() => {
+      this.limaPlaces.searchLimaPlaces(query).subscribe(list => {
+        this.tripOriginSuggestions = list;
+      });
+    }, 220);
+  }
+
+  onTripDestQuery(query: string): void {
+    this.tripDestSuggestions = this.limaPlaces.filterLocal(query, 8);
+    if (this.tripDestTimer) clearTimeout(this.tripDestTimer);
+    if (!query || query.trim().length < 2) return;
+    this.tripDestTimer = setTimeout(() => {
+      this.limaPlaces.searchLimaPlaces(query).subscribe(list => {
+        this.tripDestSuggestions = list;
+      });
+    }, 220);
   }
 
   selectTripOrigin(selectedName: string): void {
-    const found = this.limaPlaces.find(l => l.name === selectedName);
-    if (found) {
-      this.form.originName = found.name;
-      this.form.originLat = found.lat;
-      this.form.originLng = found.lng;
-      this.recomputeTripDistanceAndDuration();
-    }
+    const resolved = this.limaPlaces.resolveBestCoordinates(selectedName, this.tripOriginSuggestions, this.form.originLat, this.form.originLng);
+    this.form.originName = resolved.matchedPlace?.name || selectedName;
+    this.form.originLat = resolved.lat;
+    this.form.originLng = resolved.lng;
+    this.recomputeTripDistanceAndDuration();
   }
 
   selectTripDest(selectedName: string): void {
-    const found = this.limaPlaces.find(l => l.name === selectedName);
-    if (found) {
-      this.form.destinationName = found.name;
-      this.form.destinationLat = found.lat;
-      this.form.destinationLng = found.lng;
-      this.recomputeTripDistanceAndDuration();
-    }
+    const resolved = this.limaPlaces.resolveBestCoordinates(selectedName, this.tripDestSuggestions, this.form.destinationLat, this.form.destinationLng);
+    this.form.destinationName = resolved.matchedPlace?.name || selectedName;
+    this.form.destinationLat = resolved.lat;
+    this.form.destinationLng = resolved.lng;
+    this.recomputeTripDistanceAndDuration();
   }
 
   private recomputeTripDistanceAndDuration(): void {
@@ -431,14 +418,6 @@ export class TripsComponent implements OnInit {
     this.form.distanceKm = distKm;
     this.form.durationMinutes = Math.max(4, Math.round((distKm / speedKmh) * 60));
   }
-
-  constructor(
-    private api: ApiService,
-    private auth: AuthService,
-    public i18n: I18nService,
-    private dialog: MatDialog,
-    @Optional() private route?: ActivatedRoute
-  ) {}
 
   ngOnInit(): void {
     const qp = this.route?.snapshot?.queryParamMap;
