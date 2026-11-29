@@ -7,6 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ApiService } from '../../services/api.service';
 import { I18nService } from '../../services/i18n.service';
 import { LimaPlaceSuggestion, LimaPlacesService } from '../../services/lima-places.service';
@@ -39,7 +40,8 @@ interface LimaPreset {
     MatButtonModule,
     MatChipsModule,
     MatFormFieldModule,
-    MatInputModule
+    MatInputModule,
+    MatSnackBarModule
   ],
   template: `
     <section class="page-section">
@@ -464,7 +466,8 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
     public i18n: I18nService,
     private limaPlaces: LimaPlacesService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private snackBar: MatSnackBar
   ) {
     this.isBrowser = isPlatformBrowser(platformId);
     this.originSuggestions = this.limaPlaces.baseCatalog.slice(0, 10);
@@ -726,25 +729,32 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
         distanceKm: opt.distanceKm,
         durationMinutes: opt.durationMinutes
       })
-      .subscribe(saved => {
-        this.recordedBanner = this.i18n.tn('routes.recordedMsg', {
-          co2: saved.co2SavedGrams,
-          points: saved.pointsEarned
-        });
-        setTimeout(
-          () =>
-            this.router.navigate(['/trips'], {
-              queryParams: {
-                origin: this.originName,
-                destination: this.destName,
-                distance: opt.distanceKm,
-                duration: opt.durationMinutes,
-                mode
-              }
-            }),
-          900
-        );
+      .subscribe({
+        next: saved => {
+          this.recordedBanner = this.i18n.tn('routes.recordedMsg', {
+            co2: saved.co2SavedGrams,
+            points: saved.pointsEarned
+          });
+          setTimeout(
+            () =>
+              this.router.navigate(['/trips'], {
+                queryParams: {
+                  origin: this.originName,
+                  destination: this.destName,
+                  distance: opt.distanceKm,
+                  duration: opt.durationMinutes,
+                  mode
+                }
+              }),
+            900
+          );
+        },
+        error: err => this.showError(err)
       });
+  }
+
+  private showError(err: unknown): void {
+    this.snackBar.open(this.api.describeError(err), this.i18n.t('api.close'), { duration: 5000 });
   }
 
   ngOnDestroy(): void {

@@ -9,6 +9,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
 import { I18nService } from '../../services/i18n.service';
@@ -33,7 +34,8 @@ type ModeFilter = TransportMode | 'ALL';
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
-    MatSelectModule
+    MatSelectModule,
+    MatSnackBarModule
   ],
   template: `
     <section class="page-section trips-page">
@@ -387,6 +389,7 @@ export class TripsComponent implements OnInit {
     public i18n: I18nService,
     public limaPlaces: LimaPlacesService,
     private dialog: MatDialog,
+    private snackBar: MatSnackBar,
     @Optional() private route?: ActivatedRoute
   ) {
     this.tripOriginSuggestions = this.limaPlaces.baseCatalog.slice(0, 10);
@@ -550,25 +553,31 @@ export class TripsComponent implements OnInit {
   saveTrip(): void {
     if (this.editingTripId) {
       const id = this.editingTripId;
-      this.api.updateTrip(id, this.form).subscribe(updated => {
-        this.feedbackMsg = this.i18n.tn('trips.updatedMsg', {
-          origin: updated.originName,
-          destination: updated.destinationName,
-          co2: Math.round(updated.co2SavedGrams)
-        });
-        this.editingTripId = null;
-        this.loadTrips();
+      this.api.updateTrip(id, this.form).subscribe({
+        next: updated => {
+          this.feedbackMsg = this.i18n.tn('trips.updatedMsg', {
+            origin: updated.originName,
+            destination: updated.destinationName,
+            co2: Math.round(updated.co2SavedGrams)
+          });
+          this.editingTripId = null;
+          this.loadTrips();
+        },
+        error: err => this.showError(err)
       });
     } else {
-      this.api.recordTrip(this.form).subscribe(created => {
-        this.feedbackMsg = this.i18n.tn('trips.createdMsg', {
-          co2: Math.round(created.co2SavedGrams),
-          points: created.pointsEarned
-        });
-        this.justAddedId = created.id;
-        setTimeout(() => (this.justAddedId = null), 2400);
-        this.flyPoints(created.pointsEarned);
-        this.loadTrips();
+      this.api.recordTrip(this.form).subscribe({
+        next: created => {
+          this.feedbackMsg = this.i18n.tn('trips.createdMsg', {
+            co2: Math.round(created.co2SavedGrams),
+            points: created.pointsEarned
+          });
+          this.justAddedId = created.id;
+          setTimeout(() => (this.justAddedId = null), 2400);
+          this.flyPoints(created.pointsEarned);
+          this.loadTrips();
+        },
+        error: err => this.showError(err)
       });
     }
   }
@@ -659,13 +668,20 @@ export class TripsComponent implements OnInit {
   }
 
   performDeleteTrip(t: TripResponse): void {
-    this.api.deleteTrip(t.id).subscribe(() => {
-      this.feedbackMsg = this.i18n.tn('trips.deletedMsg', { origin: t.originName, destination: t.destinationName });
-      if (this.editingTripId === t.id) {
-        this.editingTripId = null;
-      }
-      this.loadTrips();
+    this.api.deleteTrip(t.id).subscribe({
+      next: () => {
+        this.feedbackMsg = this.i18n.tn('trips.deletedMsg', { origin: t.originName, destination: t.destinationName });
+        if (this.editingTripId === t.id) {
+          this.editingTripId = null;
+        }
+        this.loadTrips();
+      },
+      error: err => this.showError(err)
     });
+  }
+
+  private showError(err: unknown): void {
+    this.snackBar.open(this.api.describeError(err), this.i18n.t('api.close'), { duration: 5000 });
   }
 
   formatShortMode(mode: TransportMode): string {

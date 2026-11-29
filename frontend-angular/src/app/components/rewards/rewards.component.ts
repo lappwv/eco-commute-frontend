@@ -160,7 +160,7 @@ export class RewardsComponent implements OnInit {
           this.loadAll();
         },
         error: err => {
-          this.snackBar.open(err?.error?.message || this.i18n.t('rewards.redeemGenericError'), this.i18n.t('rewards.close'), {
+          this.snackBar.open(this.api.describeError(err) || this.i18n.t('rewards.redeemGenericError'), this.i18n.t('rewards.close'), {
             duration: 5000
           });
         }

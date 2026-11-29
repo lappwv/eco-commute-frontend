@@ -322,15 +322,21 @@ export class AdminComponent implements OnInit {
 
   saveReward(): void {
     if (this.editingRewardId) {
-      this.api.updateAdminReward(this.editingRewardId, this.rewardForm).subscribe(res => {
-        this.snackBar.open(this.i18n.tn('admin.rewardUpdated', { title: res.title }), this.i18n.t('admin.close'), { duration: 4000 });
-        this.editingRewardId = null;
-        this.loadData();
+      this.api.updateAdminReward(this.editingRewardId, this.rewardForm).subscribe({
+        next: res => {
+          this.snackBar.open(this.i18n.tn('admin.rewardUpdated', { title: res.title }), this.i18n.t('admin.close'), { duration: 4000 });
+          this.editingRewardId = null;
+          this.loadData();
+        },
+        error: err => this.showError(err)
       });
     } else {
-      this.api.createAdminReward(this.rewardForm).subscribe(res => {
-        this.snackBar.open(this.i18n.tn('admin.rewardPublished', { title: res.title }), this.i18n.t('admin.close'), { duration: 4000 });
-        this.loadData();
+      this.api.createAdminReward(this.rewardForm).subscribe({
+        next: res => {
+          this.snackBar.open(this.i18n.tn('admin.rewardPublished', { title: res.title }), this.i18n.t('admin.close'), { duration: 4000 });
+          this.loadData();
+        },
+        error: err => this.showError(err)
       });
     }
   }
@@ -361,24 +367,33 @@ export class AdminComponent implements OnInit {
     });
     ref.afterClosed().subscribe(confirmed => {
       if (!confirmed) return;
-      this.api.deleteAdminReward(id).subscribe(() => {
-        this.snackBar.open(this.i18n.t('admin.rewardDeleted'), this.i18n.t('admin.close'), { duration: 4000 });
-        this.loadData();
+      this.api.deleteAdminReward(id).subscribe({
+        next: () => {
+          this.snackBar.open(this.i18n.t('admin.rewardDeleted'), this.i18n.t('admin.close'), { duration: 4000 });
+          this.loadData();
+        },
+        error: err => this.showError(err)
       });
     });
   }
 
   saveChallenge(): void {
     if (this.editingChallengeId) {
-      this.api.updateAdminChallenge(this.editingChallengeId, this.challengeForm).subscribe(res => {
-        this.snackBar.open(this.i18n.tn('admin.challengeUpdated', { title: res.title }), this.i18n.t('admin.close'), { duration: 4000 });
-        this.editingChallengeId = null;
-        this.loadData();
+      this.api.updateAdminChallenge(this.editingChallengeId, this.challengeForm).subscribe({
+        next: res => {
+          this.snackBar.open(this.i18n.tn('admin.challengeUpdated', { title: res.title }), this.i18n.t('admin.close'), { duration: 4000 });
+          this.editingChallengeId = null;
+          this.loadData();
+        },
+        error: err => this.showError(err)
       });
     } else {
-      this.api.createAdminChallenge(this.challengeForm).subscribe(res => {
-        this.snackBar.open(this.i18n.tn('admin.challengeCreated', { title: res.title }), this.i18n.t('admin.close'), { duration: 4000 });
-        this.loadData();
+      this.api.createAdminChallenge(this.challengeForm).subscribe({
+        next: res => {
+          this.snackBar.open(this.i18n.tn('admin.challengeCreated', { title: res.title }), this.i18n.t('admin.close'), { duration: 4000 });
+          this.loadData();
+        },
+        error: err => this.showError(err)
       });
     }
   }
@@ -410,10 +425,17 @@ export class AdminComponent implements OnInit {
     });
     ref.afterClosed().subscribe(confirmed => {
       if (!confirmed) return;
-      this.api.deleteAdminChallenge(id).subscribe(() => {
-        this.snackBar.open(this.i18n.t('admin.challengeDeleted'), this.i18n.t('admin.close'), { duration: 4000 });
-        this.loadData();
+      this.api.deleteAdminChallenge(id).subscribe({
+        next: () => {
+          this.snackBar.open(this.i18n.t('admin.challengeDeleted'), this.i18n.t('admin.close'), { duration: 4000 });
+          this.loadData();
+        },
+        error: err => this.showError(err)
       });
     });
+  }
+
+  private showError(err: unknown): void {
+    this.snackBar.open(this.api.describeError(err), this.i18n.t('api.close'), { duration: 5000 });
   }
 }
