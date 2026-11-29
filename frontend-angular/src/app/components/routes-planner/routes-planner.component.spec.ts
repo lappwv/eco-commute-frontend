@@ -36,6 +36,27 @@ describe('RoutesPlannerComponent', () => {
     expect(component.originName).toBe(component.presets[2].originName);
   });
 
+  it('selectOriginPlace y selectDestPlace resuelven coordenadas reales de Lima', () => {
+    component.selectOriginPlace('Surco');
+    component.selectDestPlace('San Borja');
+    expect(component.originLat).toBeCloseTo(-12.1288, 2);
+    expect(component.destLat).toBeCloseTo(-12.0885, 2);
+  });
+
+  it('swapOriginAndDest invierte el punto de partida y el destino', () => {
+    const oldOrigin = component.originName;
+    const oldDest = component.destName;
+    component.swapOriginAndDest();
+    expect(component.originName).toBe(oldDest);
+    expect(component.destName).toBe(oldOrigin);
+  });
+
+  it('clearOrigin limpia el campo de partida y restaura las sugerencias de Lima', () => {
+    component.clearOrigin();
+    expect(component.originName).toBe('');
+    expect(component.originSuggestions.length).toBeGreaterThan(0);
+  });
+
   it('renderiza sin lanzar errores', () => {
     expect(() => fixture.detectChanges()).not.toThrow();
   });
