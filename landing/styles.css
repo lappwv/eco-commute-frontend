@@ -4370,3 +4370,27 @@ html[data-theme="dark"] .footer-rider.rider-b {
 .footer > .footer-inner:first-child {
   padding-top: 1.75rem;
 }
+
+/* ==========================================================================
+   ESPACIO LATERAL DEL HERO Y SECCIONES + RESPONSIVE 100% EN TODOS LOS DISPOSITIVOS
+   ========================================================================== */
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+.hero-section > .container,
+.how-section > .container,
+.section > .container {
+  width: min(1160px, calc(100% - clamp(2.25rem, 8vw, 7.5rem))) !important;
+  margin-inline: auto !important;
+}
+
+@media (max-width: 640px) {
+  .hero-section > .container,
+  .how-section > .container,
+  .section > .container {
+    width: calc(100% - 2rem) !important;
+  }
+}

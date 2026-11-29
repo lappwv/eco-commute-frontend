@@ -7,7 +7,7 @@ import { Directive, ElementRef, Input, OnChanges, OnDestroy, SimpleChanges, inje
 export class CountUpDirective implements OnChanges, OnDestroy {
   @Input('appCountUp') value: number | null | undefined = 0;
   @Input() decimals = 0;
-  @Input() duration = 1100;
+  @Input() duration = 450;
 
   private readonly el: ElementRef<HTMLElement> = inject(ElementRef);
   private frame = 0;

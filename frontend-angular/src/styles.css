@@ -8255,3 +8255,235 @@ app-gamification .tower-stat-icon {
     transition: none;
   }
 }
+
+/* ==========================================================================
+   FIXES FINALES DE FORMULARIOS MATERIAL, HIT-TARGETS Y RESPONSIVE 100%
+   ========================================================================== */
+
+/* 1. Etiquetas flotantes en mat-form-field outlined: sin recorte ("Correo electrónico", "Contraseña") ni borde cruzado */
+.mat-mdc-form-field .mdc-notched-outline--notched .mdc-notched-outline__notch {
+  width: auto !important;
+  max-width: calc(100% - 20px) !important;
+  padding-right: 8px !important;
+  border-top: none !important;
+}
+
+.mat-mdc-form-field .mdc-floating-label,
+.mat-mdc-form-field .mat-mdc-floating-label {
+  max-width: none !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+}
+
+/* 2. Paneles con formularios, listas de viajes y tablas: elevación 2D limpia sin inclinación 3D para que todos los botones (Editar/Eliminar/Chips) respondan al 100% en el primer clic */
+app-trips .eco-card:hover,
+app-trips .trips-panel:hover,
+app-trips .trip-entry:hover,
+app-trips .trip-feed-item:hover,
+app-auth .eco-card:hover,
+app-admin .eco-card:hover,
+app-routes-planner .eco-card:hover,
+app-rewards .eco-card:hover {
+  transform: translateY(-2px) !important;
+  transform-style: flat !important;
+}
+
+.trips-page .trip-feed-actions {
+  opacity: 1 !important;
+  position: relative;
+  z-index: 5;
+}
+
+.trips-page .trip-feed-actions button {
+  position: relative;
+  z-index: 6;
+  pointer-events: auto !important;
+}
+
+.trips-page .trip-feed-actions .mat-mdc-button-touch-target,
+.trips-page .trip-feed-actions .mat-mdc-button-persistent-ripple,
+.trips-page .trip-feed-actions .mat-ripple {
+  pointer-events: none !important;
+}
+
+.corridor-preset-chip:not(.is-active-preset) {
+  background: var(--bg-card) !important;
+  color: var(--text-main) !important;
+  border-color: var(--border) !important;
+  box-shadow: none !important;
+}
+
+.corridor-preset-chip:not(.is-active-preset) .corridor-chip-label {
+  color: var(--text-main) !important;
+}
+
+.corridor-preset-chip:not(.is-active-preset) .corridor-chip-tag {
+  background: var(--bg-soft) !important;
+  color: var(--text-muted) !important;
+}
+
+@media (max-width: 480px) {
+  .eco-nav-inner {
+    padding: 0.4rem 0.55rem !important;
+    gap: 0.28rem !important;
+  }
+  .eco-nav-utils {
+    gap: 0.25rem !important;
+  }
+  .user-pill {
+    padding: 0.2rem 0.42rem !important;
+    gap: 0.25rem !important;
+  }
+  .user-pill-pts {
+    padding: 0.14rem 0.4rem !important;
+    font-size: 0.68rem !important;
+  }
+  .mobile-menu-toggle,
+  .util-btn,
+  .landing-back-pill {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+  }
+}
+
+.corridor-preset-chip,
+.corridor-preset-chip .mdc-evolution-chip__action,
+.corridor-preset-chip .corridor-chip-content {
+  cursor: pointer !important;
+}
+
+/* 3. Navbar en laptops y escritorio (>= 1160px): mostrar siempre texto + icono de todas las pestañas sin desbordar */
+@media (min-width: 1160px) {
+  .eco-nav-links a:not(.active) > span {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    clip: auto !important;
+    white-space: nowrap !important;
+  }
+
+  .eco-nav-links a {
+    padding: 0.38rem 0.62rem !important;
+    font-size: 0.83rem !important;
+    gap: 0.35rem !important;
+  }
+}
+
+/* Entre 1021px y 1159px: mostrar texto en pestaña activa y al pasar el cursor / enfocar */
+@media (min-width: 1021px) and (max-width: 1159px) {
+  .eco-nav-links a:hover > span,
+  .eco-nav-links a:focus-visible > span {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    clip: auto !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* 4. Responsive Web Design 100% en todos los dispositivos (320px a 1920px+) */
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+@media (max-width: 1020px) {
+  .grid-2-col,
+  .planner-unified-stage,
+  .route-columns-3,
+  .trips-split-layout,
+  .gamification-split-layout,
+  .rewards-open-layout,
+  .admin-grid-2 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .leaflet-box-tall,
+  #eco-leaflet-map {
+    min-height: 320px !important;
+    height: 340px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-title {
+    font-size: clamp(1.55rem, 6.2vw, 2.05rem) !important;
+    line-height: 1.15 !important;
+  }
+
+  .page-subtitle {
+    font-size: 0.94rem !important;
+  }
+
+  .preset-chips-centered-wrapper mat-chip-listbox .mdc-evolution-chip-set__chips {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+  }
+
+  .corridor-preset-chip {
+    width: 100% !important;
+  }
+
+  .demo-btns-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .demo-btns-row button {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
+  .kpi-mini-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* 5. Pines de Origen (A) y Destino (B) arrastrables en el mapa Leaflet */
+.eco-map-pin-wrap {
+  background: transparent !important;
+  border: none !important;
+}
+
+.eco-map-pin {
+  width: 30px;
+  height: 30px;
+  border-radius: 50% 50% 50% 4px;
+  transform: rotate(-45deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.32);
+  cursor: grab;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.eco-map-pin:hover {
+  transform: rotate(-45deg) scale(1.12);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.42);
+}
+
+.eco-map-pin span {
+  transform: rotate(45deg);
+  color: #ffffff;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.eco-map-pin.origin-pin {
+  background: linear-gradient(135deg, #16a34a, #15803d);
+}
+
+.eco-map-pin.dest-pin {
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+}

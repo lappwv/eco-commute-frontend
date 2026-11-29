@@ -772,7 +772,7 @@ export class ApiService {
         avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=elena',
         district: 'San Isidro',
         totalCo2SavedKg: 3.15,
-        currentPoints: 345,
+        currentPoints: this.auth.currentUser?.fullName === 'Elena Rios' ? (this.auth.currentUser.currentPoints || 345) : 345,
         tripsCount: 4,
         streakDays: 5,
         rank: 3
@@ -827,6 +827,11 @@ export class ApiService {
     return this.http.get<LeaderboardEntry[]>(`${this.base}/api/v1/leaderboard`, { params }).pipe(
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
+      map(list =>
+        (list || [])
+          .filter(item => !item.fullName?.toLowerCase().includes('administrador'))
+          .map((item, idx) => ({ ...item, rank: idx + 1 }))
+      ),
       catchError(() => of(fallback)),
       startWith(fallback)
     );

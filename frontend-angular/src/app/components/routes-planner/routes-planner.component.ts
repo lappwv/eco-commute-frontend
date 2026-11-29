@@ -56,8 +56,10 @@ interface LimaPreset {
           <mat-chip-option
             *ngFor="let p of presets; let idx = index"
             class="corridor-preset-chip"
+            [value]="idx"
             [selected]="activePresetIndex === idx"
-            (selectionChange)="applyPreset(p, idx)"
+            [class.is-active-preset]="activePresetIndex === idx"
+            (click)="applyPreset(p, idx)"
           >
             <div class="corridor-chip-content">
               <span class="corridor-chip-label">{{ p.label }}</span>
@@ -318,7 +320,7 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
     },
     {
       label: 'Miraflores → Barranco',
-      corridorTag: '3.1 km',
+      corridorTag: '4.1 km',
       originName: 'Parque Kennedy (Miraflores)',
       originLat: -12.1215,
       originLng: -77.0298,
@@ -348,6 +350,39 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private riderMarker: any = null;
   private riderFrame = 0;
+  private lastResolvedOrigin = 'San Isidro (Centro Financiero)';
+  private lastResolvedDest = 'Miraflores (Parque Kennedy)';
+
+  private readonly limaLocations: { keys: string[]; lat: number; lng: number }[] = [
+    { keys: ['san isidro', 'centro financiero', 'ovalo gutierrez', 'óvalo gutiérrez', 'el golf'], lat: -12.0965, lng: -77.0285 },
+    { keys: ['miraflores', 'parque kennedy', 'kennedy', 'ovalo miraflores'], lat: -12.1215, lng: -77.0298 },
+    { keys: ['larcomar', 'malecon', 'malecón de la reserva'], lat: -12.1318, lng: -77.0305 },
+    { keys: ['barranco', 'plaza de barranco', 'puente de los suspiros'], lat: -12.1492, lng: -77.0218 },
+    { keys: ['jesus maria', 'jesús maría', 'salaverry', 'campo de marte'], lat: -12.085, lng: -77.045 },
+    { keys: ['unmsm', 'san marcos', 'ciudad universitaria'], lat: -12.056, lng: -77.0845 },
+    { keys: ['centro', 'cercado', 'plaza san martin', 'plaza san martín', 'plaza mayor', 'lima centro', 'estacion central'], lat: -12.0515, lng: -77.0346 },
+    { keys: ['upc monterrico', 'monterrico', 'upc'], lat: -12.1041, lng: -76.9631 },
+    { keys: ['surco', 'santiago de surco', 'chacarilla', 'higuereta', 'oval higuereta'], lat: -12.135, lng: -76.991 },
+    { keys: ['jockey plaza', 'javier prado', 'camacho'], lat: -12.0858, lng: -76.9765 },
+    { keys: ['san borja', 'san borja norte', 'la rambla', 'biblioteca nacional'], lat: -12.0975, lng: -77.0018 },
+    { keys: ['la molina', 'molina', 'rinconada', 'la planicie', 'unalm', 'agraria'], lat: -12.0785, lng: -76.938 },
+    { keys: ['lince', 'risso', 'parque castilla', 'arequipa'], lat: -12.0845, lng: -77.0325 },
+    { keys: ['magdalena', 'magdalena del mar', 'brasil'], lat: -12.0905, lng: -77.0685 },
+    { keys: ['san miguel', 'plaza san miguel', 'pucp', 'catolica', 'católica', 'upc san miguel'], lat: -12.0768, lng: -77.0835 },
+    { keys: ['pueblo libre', 'bolivar', 'bolívar', 'museo larco'], lat: -12.0748, lng: -77.0635 },
+    { keys: ['surquillo', 'angamos', 'open plaza angamos'], lat: -12.1128, lng: -77.0155 },
+    { keys: ['brena', 'breña', 'alfonso ugarte', 'plaza bolognesi'], lat: -12.0598, lng: -77.0468 },
+    { keys: ['la victoria', 'gamarra', 'santa catalina', 'estadio nacional'], lat: -12.0708, lng: -77.0245 },
+    { keys: ['chorrillos', 'matellini', 'agua dulce', 'upc villa', 'pantanos de villa'], lat: -12.1725, lng: -77.0185 },
+    { keys: ['rimac', 'rímac', 'alameda de los descalzos'], lat: -12.0355, lng: -77.0295 },
+    { keys: ['los olivos', 'megaplaza', 'plaza norte', 'independencia'], lat: -11.9915, lng: -77.0645 },
+    { keys: ['san martin de porres', 'san martín de porres', 'uni', 'habich'], lat: -12.0185, lng: -77.0545 },
+    { keys: ['san juan de lurigancho', 'sjl', 'caja de agua', 'bayovar'], lat: -12.0015, lng: -77.0055 },
+    { keys: ['ate', 'vitarte', 'puruchuco', 'santa anita', 'mall aventura'], lat: -12.0545, lng: -76.9525 },
+    { keys: ['san juan de miraflores', 'sjm', 'atocongo', 'mall del sur'], lat: -12.1555, lng: -76.9725 },
+    { keys: ['villa el salvador', 'ves', 'villa maria del triunfo', 'vmt'], lat: -12.2015, lng: -76.9385 },
+    { keys: ['callao', 'bellavista', 'la punta', 'aeropuerto', 'jorge chavez'], lat: -12.0555, lng: -77.1185 }
+  ];
 
   constructor(
     @Inject(PLATFORM_ID) platformId: object,
@@ -392,10 +427,66 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
     this.destName = p.destName;
     this.destLat = p.destLat;
     this.destLng = p.destLng;
-    this.calculateRoutes();
+    this.lastResolvedOrigin = p.originName;
+    this.lastResolvedDest = p.destName;
+    this.calculateRoutes(true);
   }
 
-  calculateRoutes(): void {
+  private resolveCoordFromText(text: string, fallbackLat: number, fallbackLng: number): { lat: number; lng: number } {
+    const clean = (text || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim();
+    if (!clean) return { lat: fallbackLat, lng: fallbackLng };
+
+    for (const loc of this.limaLocations) {
+      for (const k of loc.keys) {
+        const nk = k.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        if (clean.includes(nk) || nk.includes(clean)) {
+          return { lat: loc.lat, lng: loc.lng };
+        }
+      }
+    }
+
+    // Fallback determinista dentro del área urbana de Lima si escriben una dirección libre
+    let hash = 0;
+    for (let i = 0; i < clean.length; i++) {
+      hash = (hash * 31 + clean.charCodeAt(i)) | 0;
+    }
+    const latOffset = ((Math.abs(hash) % 900) - 450) / 10000;
+    const lngOffset = ((Math.abs(hash >> 4) % 900) - 450) / 10000;
+    return {
+      lat: Number((-12.095 + latOffset).toFixed(4)),
+      lng: Number((-77.032 + lngOffset).toFixed(4))
+    };
+  }
+
+  calculateRoutes(fromPreset = false): void {
+    if (!fromPreset) {
+      if (this.originName !== this.lastResolvedOrigin) {
+        const o = this.resolveCoordFromText(this.originName, this.originLat, this.originLng);
+        this.originLat = o.lat;
+        this.originLng = o.lng;
+        this.lastResolvedOrigin = this.originName;
+      }
+      if (this.destName !== this.lastResolvedDest) {
+        const d = this.resolveCoordFromText(this.destName, this.destLat, this.destLng);
+        this.destLat = d.lat;
+        this.destLng = d.lng;
+        this.lastResolvedDest = this.destName;
+      }
+      // Si las coordenadas actuales coinciden con algún preset, activarlo; si no, desactivar
+      const matchIdx = this.presets.findIndex(
+        p =>
+          Math.abs(p.originLat - this.originLat) < 0.001 &&
+          Math.abs(p.originLng - this.originLng) < 0.001 &&
+          Math.abs(p.destLat - this.destLat) < 0.001 &&
+          Math.abs(p.destLng - this.destLng) < 0.001
+      );
+      this.activePresetIndex = matchIdx;
+    }
+
     this.loading = true;
     this.api
       .planRoutes({
@@ -553,10 +644,25 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
     this.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors'
     }).addTo(this.map);
+
+    // Permite hacer clic en cualquier punto del mapa de Lima para fijar nuevo destino y recalcular
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    this.map.on('click', (e: any) => {
+      if (!e?.latlng) return;
+      this.zone.run(() => {
+        this.destLat = Number(e.latlng.lat.toFixed(4));
+        this.destLng = Number(e.latlng.lng.toFixed(4));
+        this.destName = `Punto en Mapa (${this.destLat}, ${this.destLng})`;
+        this.lastResolvedDest = this.destName;
+        this.activePresetIndex = -1;
+        this.calculateRoutes(true);
+      });
+    });
   }
 
   private drawRoutesOnMap(res: RoutePlanResponse): void {
     if (!this.L || !this.map) return;
+    this.map.invalidateSize();
     for (const layer of this.polylines) {
       this.map.removeLayer(layer);
     }
@@ -582,11 +688,62 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
     drawPoly(res.standardProfileRoute?.pathCoordinates, '#2563eb', 4);
     drawPoly(res.aiGreenCorridorRoute?.pathCoordinates, '#15803D', 6);
 
+    const pts = res.aiGreenCorridorRoute?.pathCoordinates;
+    if (pts?.length >= 2) {
+      const startPt = pts[0];
+      const endPt = pts[pts.length - 1];
+
+      const originIcon = this.L.divIcon({
+        className: 'eco-map-pin-wrap',
+        html: `<div class="eco-map-pin origin-pin" title="${this.originName}"><span>A</span></div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
+      });
+      const destIcon = this.L.divIcon({
+        className: 'eco-map-pin-wrap',
+        html: `<div class="eco-map-pin dest-pin" title="${this.destName}"><span>B</span></div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
+      });
+
+      const startMarker = this.L.marker(startPt, { icon: originIcon, draggable: true }).addTo(this.map);
+      startMarker.bindTooltip(`<strong>Origen:</strong> ${this.originName}`, { direction: 'top', offset: [0, -14] });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      startMarker.on('dragend', (ev: any) => {
+        const ll = ev.target.getLatLng();
+        this.zone.run(() => {
+          this.originLat = Number(ll.lat.toFixed(4));
+          this.originLng = Number(ll.lng.toFixed(4));
+          this.originName = `Origen (${this.originLat}, ${this.originLng})`;
+          this.lastResolvedOrigin = this.originName;
+          this.activePresetIndex = -1;
+          this.calculateRoutes(true);
+        });
+      });
+
+      const endMarker = this.L.marker(endPt, { icon: destIcon, draggable: true }).addTo(this.map);
+      endMarker.bindTooltip(`<strong>Destino:</strong> ${this.destName}`, { direction: 'top', offset: [0, -14] });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      endMarker.on('dragend', (ev: any) => {
+        const ll = ev.target.getLatLng();
+        this.zone.run(() => {
+          this.destLat = Number(ll.lat.toFixed(4));
+          this.destLng = Number(ll.lng.toFixed(4));
+          this.destName = `Destino (${this.destLat}, ${this.destLng})`;
+          this.lastResolvedDest = this.destName;
+          this.activePresetIndex = -1;
+          this.calculateRoutes(true);
+        });
+      });
+
+      this.polylines.push(startMarker, endMarker);
+    }
+
     this.startRider(res.aiGreenCorridorRoute?.pathCoordinates);
 
     if (res.aiGreenCorridorRoute?.pathCoordinates?.length) {
       const bounds = this.L.latLngBounds(res.aiGreenCorridorRoute.pathCoordinates);
-      this.map.fitBounds(bounds, { padding: [28, 28] });
+      this.map.fitBounds(bounds, { padding: [36, 36] });
     }
   }
 }
