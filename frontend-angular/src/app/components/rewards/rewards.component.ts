@@ -109,7 +109,7 @@ import { EcoIconComponent } from '../icon/eco-icon.component';
                 </span>
                 <div class="redemption-info">
                   <strong>{{ i18n.tc('reward', rd.rewardCode, 'title', rd.rewardTitle) }}</strong>
-                  <small>{{ i18n.t('rewards.couponCode') }} <code>{{ rd.rewardCode }}</code></small>
+                  <small>{{ i18n.t('rewards.couponCode') }} <code>{{ formatCouponCode(rd) }}</code></small>
                 </div>
                 <span class="status-ok">
                   <app-icon name="check" [size]="13"></app-icon>
@@ -177,5 +177,15 @@ export class RewardsComponent implements OnInit {
 
   formatGoalUnit(unit: string): string {
     return this.i18n.t(`rewards.goalUnit.${unit}`);
+  }
+
+  formatCouponCode(rd: RedemptionItem): string {
+    const raw = (rd.rewardCode || 'ECO').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+    if (raw.startsWith('ECO') && raw.length >= 9) {
+      return `ECO-${raw.slice(3, 9)}`;
+    }
+    const prefix = (raw + '00').slice(0, 2);
+    const num = String(((Number(rd.id) || 101) * 7919) % 10000).padStart(4, '0');
+    return `ECO-${prefix}${num}`;
   }
 }

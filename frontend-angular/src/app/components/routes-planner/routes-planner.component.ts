@@ -578,7 +578,19 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
           co2: saved.co2SavedGrams,
           points: saved.pointsEarned
         });
-        setTimeout(() => this.router.navigate(['/trips']), 1200);
+        setTimeout(
+          () =>
+            this.router.navigate(['/trips'], {
+              queryParams: {
+                origin: this.originName,
+                destination: this.destName,
+                distance: opt.distanceKm,
+                duration: opt.durationMinutes,
+                mode
+              }
+            }),
+          900
+        );
       });
   }
 

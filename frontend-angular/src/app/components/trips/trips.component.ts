@@ -1,15 +1,19 @@
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, Optional, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { ApiService } from '../../services/api.service';
+import { AuthService } from '../../services/auth.service';
 import { I18nService } from '../../services/i18n.service';
 import { TransportMode, TripRequest, TripResponse } from '../../models/api.models';
 import { EcoIconComponent } from '../icon/eco-icon.component';
+import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 
 type PeriodFilter = 'ALL' | 'LAST_7' | 'LAST_30';
 type ModeFilter = TransportMode | 'ALL';
@@ -23,6 +27,7 @@ type ModeFilter = TransportMode | 'ALL';
     EcoIconComponent,
     MatButtonModule,
     MatCardModule,
+    MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule
@@ -208,6 +213,9 @@ type ModeFilter = TransportMode | 'ALL';
                     <span>{{ i18n.tn('trips.tripMeta', { distance: (t.distanceKm | number: '1.1-2'), duration: t.durationMinutes }) }}</span>
                     <span>{{ t.caloriesBurned }} kcal</span>
                     <span>{{ i18n.formatDate(t.completedAt) }}</span>
+                    <span class="trip-suspicious-pill" *ngIf="t.suspicious" [title]="t.suspiciousReason || ''">
+                      {{ i18n.t('trips.suspiciousBadge') }}
+                    </span>
                   </div>
                   <div class="trip-dist-bar" aria-hidden="true">
                     <span [style.--w]="distanceRatio(t)"></span>
@@ -277,17 +285,36 @@ export class TripsComponent implements OnInit {
   };
 
   private kcalRates: Record<TransportMode, number> = {
-    BICYCLE: 32,
-    WALKING: 55,
+    BICYCLE: 35,
+    WALKING: 40,
     ELECTRIC_SCOOTER: 8,
     PUBLIC_TRANSIT: 10,
     CARPOOL: 3,
-    CAR_SOLO: 2
+    CAR_SOLO: 0
   };
 
-  constructor(private api: ApiService, public i18n: I18nService) {}
+  constructor(
+    private api: ApiService,
+    private auth: AuthService,
+    public i18n: I18nService,
+    private dialog: MatDialog,
+    @Optional() private route?: ActivatedRoute
+  ) {}
 
   ngOnInit(): void {
+    const qp = this.route?.snapshot?.queryParamMap;
+    if (qp) {
+      const origin = qp.get('origin');
+      const destination = qp.get('destination');
+      const distance = Number(qp.get('distance'));
+      const duration = Number(qp.get('duration'));
+      const mode = qp.get('mode') as TransportMode | null;
+      if (origin) this.form.originName = origin;
+      if (destination) this.form.destinationName = destination;
+      if (!Number.isNaN(distance) && distance > 0) this.form.distanceKm = distance;
+      if (!Number.isNaN(duration) && duration > 0) this.form.durationMinutes = duration;
+      if (mode && this.transportModes.includes(mode)) this.form.transportMode = mode;
+    }
     this.loadTrips();
   }
 
@@ -355,8 +382,13 @@ export class TripsComponent implements OnInit {
   }
 
   getPreviewPoints(): number {
-    if (this.form.transportMode === 'CAR_SOLO') return 0;
-    return Math.max(5, Math.round(this.getPreviewSaved() / 10));
+    const saved = this.getPreviewSaved();
+    if (this.form.transportMode === 'CAR_SOLO' || saved <= 0) return 0;
+    const basePoints = (saved / 1000) * 10;
+    const pointsWithMode = basePoints * 3.0;
+    const streakDays = this.auth.currentUser?.streakDays ?? 1;
+    const streakMultiplier = 1.0 + Math.min(0.5, streakDays * 0.05);
+    return Math.max(1, Math.round(pointsWithMode * streakMultiplier));
   }
 
   saveTrip(): void {
@@ -455,6 +487,22 @@ export class TripsComponent implements OnInit {
   }
 
   removeTrip(t: TripResponse): void {
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        width: '400px',
+        data: {
+          title: this.i18n.t('trips.deleteConfirmTitle'),
+          message: this.i18n.tn('trips.deleteConfirmMsg', { origin: t.originName, destination: t.destinationName })
+        }
+      })
+      .afterClosed()
+      .subscribe(confirmed => {
+        if (!confirmed) return;
+        this.performDeleteTrip(t);
+      });
+  }
+
+  performDeleteTrip(t: TripResponse): void {
     this.api.deleteTrip(t.id).subscribe(() => {
       this.feedbackMsg = this.i18n.tn('trips.deletedMsg', { origin: t.originName, destination: t.destinationName });
       if (this.editingTripId === t.id) {

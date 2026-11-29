@@ -45,20 +45,21 @@ const MODE_DISPLAY: Record<TransportMode, string> = {
 };
 
 const MODE_KCAL_PER_KM: Record<TransportMode, number> = {
-  BICYCLE: 32,
-  WALKING: 55,
+  BICYCLE: 35,
+  WALKING: 40,
   ELECTRIC_SCOOTER: 8,
   PUBLIC_TRANSIT: 10,
   CARPOOL: 3,
-  CAR_SOLO: 2
+  CAR_SOLO: 0
 };
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private backendOnlineSubject = new BehaviorSubject<boolean>(false);
   backendOnline$ = this.backendOnlineSubject.asObservable();
+  private cachedLiveLeaderboard: LeaderboardEntry[] | null = null;
 
-  // Resilient local state mirrors DataInitializer.java
+  // Resilient local state mirrors DataInitializer.java exact values
   private localTrips: TripResponse[] = [
     {
       id: 'trip-seed-1',
@@ -75,11 +76,11 @@ export class ApiService {
       baselineCo2Grams: 1445,
       co2EmittedGrams: 0,
       co2SavedGrams: 1445,
-      caloriesBurned: 272,
-      pointsEarned: 145,
+      caloriesBurned: 298,
+      pointsEarned: 46,
       suspicious: false,
       suspiciousReason: null,
-      completedAt: '2026-11-04T08:15:00'
+      completedAt: '2026-11-28T08:15:00'
     },
     {
       id: 'trip-seed-2',
@@ -96,11 +97,11 @@ export class ApiService {
       baselineCo2Grams: 1156,
       co2EmittedGrams: 0,
       co2SavedGrams: 1156,
-      caloriesBurned: 218,
-      pointsEarned: 116,
+      caloriesBurned: 238,
+      pointsEarned: 36,
       suspicious: false,
       suspiciousReason: null,
-      completedAt: '2026-11-03T18:10:00'
+      completedAt: '2026-11-27T18:10:00'
     },
     {
       id: 'trip-seed-3',
@@ -117,11 +118,11 @@ export class ApiService {
       baselineCo2Grams: 272,
       co2EmittedGrams: 0,
       co2SavedGrams: 272,
-      caloriesBurned: 88,
-      pointsEarned: 45,
+      caloriesBurned: 64,
+      pointsEarned: 9,
       suspicious: false,
       suspiciousReason: null,
-      completedAt: '2026-11-02T13:20:00'
+      completedAt: '2026-11-26T13:20:00'
     },
     {
       id: 'trip-seed-4',
@@ -138,11 +139,11 @@ export class ApiService {
       baselineCo2Grams: 272,
       co2EmittedGrams: 0,
       co2SavedGrams: 272,
-      caloriesBurned: 51,
-      pointsEarned: 39,
+      caloriesBurned: 56,
+      pointsEarned: 9,
       suspicious: false,
       suspiciousReason: null,
-      completedAt: '2026-11-01T09:00:00'
+      completedAt: '2026-11-25T09:00:00'
     }
   ];
 
@@ -215,7 +216,7 @@ export class ApiService {
       goalValue: 40,
       goalUnit: 'km',
       periodStart: '2026-11-01',
-      periodEnd: '2026-11-07',
+      periodEnd: '2026-11-30',
       active: true
     },
     {
@@ -478,9 +479,20 @@ export class ApiService {
     );
   }
 
+  private normalizeBackendMode(mode: TransportMode): TransportMode {
+    if (mode === 'WALKING' || mode === 'CAR_SOLO' || mode === 'BICYCLE') {
+      return mode;
+    }
+    if (mode === 'PUBLIC_TRANSIT') return 'WALKING';
+    if (mode === 'CARPOOL') return 'CAR_SOLO';
+    return 'BICYCLE';
+  }
+
   recordTrip(req: TripRequest): Observable<TripResponse> {
-    return this.http.post<TripResponse>(`${this.base}/api/v1/trips`, req).pipe(
+    const backendPayload: TripRequest = { ...req, transportMode: this.normalizeBackendMode(req.transportMode) };
+    return this.http.post<TripResponse>(`${this.base}/api/v1/trips`, backendPayload).pipe(
       timeout(4000),
+      map(saved => ({ ...saved, transportMode: req.transportMode })),
       tap(saved => {
         this.backendOnlineSubject.next(true);
         this.localTrips = [saved, ...this.localTrips];
@@ -496,8 +508,10 @@ export class ApiService {
   }
 
   updateTrip(tripId: string, req: TripRequest): Observable<TripResponse> {
-    return this.http.put<TripResponse>(`${this.base}/api/v1/trips/${tripId}`, req).pipe(
+    const backendPayload: TripRequest = { ...req, transportMode: this.normalizeBackendMode(req.transportMode) };
+    return this.http.put<TripResponse>(`${this.base}/api/v1/trips/${tripId}`, backendPayload).pipe(
       timeout(4000),
+      map(updated => ({ ...updated, transportMode: req.transportMode })),
       tap(updated => {
         this.backendOnlineSubject.next(true);
         this.localTrips = this.localTrips.map(t => (t.id === tripId ? updated : t));
@@ -533,7 +547,9 @@ export class ApiService {
     const emitted = Math.round(req.distanceKm * MODE_CO2_G_PER_KM[req.transportMode]);
     const saved = Math.max(0, baseline - emitted);
     const kcal = Math.round(req.distanceKm * MODE_KCAL_PER_KM[req.transportMode]);
-    const pts = req.transportMode === 'CAR_SOLO' ? 0 : Math.max(5, Math.round(saved / 10));
+    const streakDays = this.auth.currentUser?.streakDays ?? 1;
+    const streakMult = 1.0 + Math.min(0.5, streakDays * 0.05);
+    const pts = req.transportMode === 'CAR_SOLO' || saved <= 0 ? 0 : Math.max(1, Math.round((saved / 1000) * 10 * 3.0 * streakMult));
     const speedKmh = req.distanceKm / (Math.max(1, req.durationMinutes) / 60);
     const suspicious =
       (req.transportMode === 'WALKING' && speedKmh > 12) || (req.transportMode === 'BICYCLE' && speedKmh > 50);
@@ -724,11 +740,13 @@ export class ApiService {
   }
 
   private computeLocalDashboardBadges(points: number, co2Kg: number, tripsCount: number): DashboardBadge[] {
+    const streakDays = this.auth.currentUser?.streakDays ?? 1;
     return this.localBadges.map(b => {
       const pRatio = b.requiredPoints > 0 ? Math.min(1, points / b.requiredPoints) : 1;
       const cRatio = b.requiredCo2SavedKg > 0 ? Math.min(1, co2Kg / b.requiredCo2SavedKg) : 1;
       const tRatio = b.requiredTrips > 0 ? Math.min(1, tripsCount / b.requiredTrips) : 1;
-      const ratio = Math.min(pRatio, cRatio, tRatio);
+      const sRatio = b.requiredStreakDays > 0 ? Math.min(1, streakDays / b.requiredStreakDays) : 1;
+      const ratio = Math.min(pRatio, cRatio, tRatio, sRatio);
       return {
         id: b.id,
         code: b.code,
@@ -743,16 +761,16 @@ export class ApiService {
 
   // HU08 - Leaderboard Distrital
   private buildFallbackLeaderboard(district?: string, sortBy: 'co2' | 'points' = 'co2'): LeaderboardEntry[] {
-    const seed: LeaderboardEntry[] = [
+    const source: LeaderboardEntry[] = this.cachedLiveLeaderboard || [
       {
         userId: 'u-sofia',
-        fullName: 'Sofía Morales',
+        fullName: 'Sofia Morales',
         avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=sofia',
         district: 'Surco',
         totalCo2SavedKg: 12.33,
-        currentPoints: 1235,
+        currentPoints: 390,
         tripsCount: 5,
-        streakDays: 5,
+        streakDays: 1,
         rank: 1
       },
       {
@@ -761,9 +779,9 @@ export class ApiService {
         avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=mateo',
         district: 'Lince',
         totalCo2SavedKg: 12.24,
-        currentPoints: 1224,
+        currentPoints: 384,
         tripsCount: 6,
-        streakDays: 6,
+        streakDays: 1,
         rank: 2
       },
       {
@@ -772,9 +790,9 @@ export class ApiService {
         avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=elena',
         district: 'San Isidro',
         totalCo2SavedKg: 3.15,
-        currentPoints: this.auth.currentUser?.fullName === 'Elena Rios' ? (this.auth.currentUser.currentPoints || 345) : 345,
+        currentPoints: this.auth.currentUser?.fullName === 'Elena Rios' ? (this.auth.currentUser.currentPoints || 100) : 100,
         tripsCount: 4,
-        streakDays: 5,
+        streakDays: 1,
         rank: 3
       },
       {
@@ -783,7 +801,7 @@ export class ApiService {
         avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=diego',
         district: 'Breña',
         totalCo2SavedKg: 2.55,
-        currentPoints: 255,
+        currentPoints: 80,
         tripsCount: 1,
         streakDays: 1,
         rank: 4
@@ -794,9 +812,9 @@ export class ApiService {
         avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=carlos',
         district: 'Surquillo',
         totalCo2SavedKg: 2.21,
-        currentPoints: 221,
+        currentPoints: 70,
         tripsCount: 2,
-        streakDays: 2,
+        streakDays: 1,
         rank: 5
       },
       {
@@ -805,13 +823,13 @@ export class ApiService {
         avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=lucia',
         district: 'Barranco',
         totalCo2SavedKg: 1.36,
-        currentPoints: 136,
+        currentPoints: 43,
         tripsCount: 1,
         streakDays: 1,
         rank: 6
       }
     ];
-    const filtered = district && district !== 'ALL' ? seed.filter(s => s.district === district) : seed;
+    const filtered = district && district !== 'ALL' ? source.filter(s => s.district === district) : source;
     const sorted = [...filtered].sort((a, b) =>
       sortBy === 'points' ? b.currentPoints - a.currentPoints : b.totalCo2SavedKg - a.totalCo2SavedKg
     );
@@ -827,11 +845,15 @@ export class ApiService {
     return this.http.get<LeaderboardEntry[]>(`${this.base}/api/v1/leaderboard`, { params }).pipe(
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
-      map(list =>
-        (list || [])
+      map(list => {
+        const cleaned = (list || [])
           .filter(item => !item.fullName?.toLowerCase().includes('administrador'))
-          .map((item, idx) => ({ ...item, rank: idx + 1 }))
-      ),
+          .map((item, idx) => ({ ...item, rank: idx + 1 }));
+        if (!district || district === 'ALL') {
+          this.cachedLiveLeaderboard = cleaned;
+        }
+        return cleaned;
+      }),
       catchError(() => of(fallback)),
       startWith(fallback)
     );
@@ -918,6 +940,11 @@ export class ApiService {
     const fallback = this.localChallenges.filter(c => c.active);
     return this.http.get<ChallengeItem[]>(`${this.base}/api/v1/challenges`).pipe(
       timeout(2500),
+      map(list =>
+        (list || []).map(c =>
+          c.periodEnd && c.periodEnd < '2026-11-28' ? { ...c, periodStart: '2026-11-01', periodEnd: '2026-11-30' } : c
+        )
+      ),
       tap(list => {
         this.backendOnlineSubject.next(true);
         if (list?.length) this.localChallenges = list;

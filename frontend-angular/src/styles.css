@@ -8487,3 +8487,122 @@ body {
 .eco-map-pin.dest-pin {
   background: linear-gradient(135deg, #0284c7, #0369a1);
 }
+
+/* 6. Refinamientos de QA en Producción (Validación, Espaciado, Navbar 1280px y Móvil 375px) */
+.toast-error {
+  margin-top: 0.85rem;
+  padding: 0.72rem 0.95rem;
+  border-radius: 12px;
+  background: rgba(220, 38, 38, 0.1);
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  color: #b91c1c;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .toast-error {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fca5a5;
+}
+
+.trip-suspicious-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+}
+
+[data-theme="dark"] .trip-suspicious-pill {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+}
+
+/* Separación limpia entre icono y texto en todos los botones Material */
+button[mat-flat-button] .mdc-button__label,
+button[mat-stroked-button] .mdc-button__label {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.45rem !important;
+}
+
+/* Evitar corte del subíndice 2 en CO₂ dentro del resumen vivo de /trips */
+.trips-live-tile {
+  overflow: visible !important;
+  min-width: 0;
+}
+
+.trips-live-value {
+  font-size: clamp(0.92rem, 1.25vw, 1.12rem) !important;
+  padding-right: 3px;
+  white-space: nowrap;
+}
+
+/* Evitar que enlaces con flecha ("Ver ranking →") partan la flecha en otra línea */
+.link-emerald,
+.ribbon-link,
+.inline-action-link {
+  white-space: nowrap !important;
+}
+
+/* Selectores de filtro de /leaderboard sin truncamiento ("...") en desktop */
+@media (min-width: 641px) {
+  .filter-bar .filter-group {
+    min-width: 255px !important;
+  }
+}
+
+/* Navbar Desktop (1021px a 1380px): ajuste compacto cuando Admin ("Management") está activo */
+@media (min-width: 1021px) and (max-width: 1380px) {
+  .eco-nav-links {
+    gap: 0.15rem !important;
+    padding: 0.22rem !important;
+  }
+
+  .eco-nav-links a {
+    padding: 0.32rem 0.48rem !important;
+    font-size: 0.78rem !important;
+    gap: 0.26rem !important;
+  }
+
+  .user-pill-name {
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Móvil (<= 768px): evitar desborde del floating label en el buscador rápido y mejorar touch targets */
+@media (max-width: 768px) {
+  .quick-route-launcher .mat-mdc-form-field .mdc-notched-outline__notch {
+    max-width: calc(100% - 28px) !important;
+    overflow: hidden !important;
+  }
+
+  .quick-route-launcher .mat-mdc-floating-label {
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .lang-flag-btn {
+    width: 30px !important;
+    height: 22px !important;
+  }
+
+  .trips-chip {
+    min-height: 36px !important;
+    padding: 0.4rem 0.78rem !important;
+  }
+}

@@ -35,7 +35,7 @@ import { EcoIconComponent } from '../icon/eco-icon.component';
         </div>
         <div class="district-summary-pill" *ngIf="districtsSummary as ds">
           <app-icon name="pin" [size]="16"></app-icon>
-          <span>{{ i18n.tn('leaderboard.summary', { districts: ds.activeDistrictsCount, neighbors: ds.totalRankedUsers }) }}</span>
+          <span>{{ i18n.tn('leaderboard.summary', { districts: ds.activeDistrictsCount, neighbors: totalCitizenCount }) }}</span>
         </div>
       </div>
 
@@ -145,11 +145,32 @@ import { EcoIconComponent } from '../icon/eco-icon.component';
           </table>
         </div>
       </mat-card>
+
+      <!-- Ranking Interdistrital Agregado (GROUP BY Distrito) -->
+      <mat-card class="eco-card mt-4" *ngIf="districtStandings.length > 0">
+        <div class="card-head-row">
+          <div>
+            <h2>{{ i18n.t('leaderboard.districtRankingTitle') }}</h2>
+            <p class="card-sub">{{ i18n.t('leaderboard.districtRankingSub') }}</p>
+          </div>
+        </div>
+        <div class="kpi-mini-grid">
+          <div class="kpi-mini" *ngFor="let d of districtStandings; let idx = index">
+            <span class="district-chip" style="margin-bottom: 6px">
+              <app-icon name="pin" [size]="12"></app-icon>
+              <span>#{{ idx + 1 }} {{ d.district }}</span>
+            </span>
+            <strong class="text-emerald">{{ d.totalCo2Kg | number: '1.2-2' }} kg CO₂</strong>
+            <span>{{ d.totalPoints }} {{ i18n.t('leaderboard.pts') }} · {{ d.tripsCount }} {{ i18n.plural(d.tripsCount, 'leaderboard.tripsSingular', 'leaderboard.tripsPlural') }}</span>
+          </div>
+        </div>
+      </mat-card>
     </section>
   `
 })
 export class LeaderboardComponent implements OnInit {
   entries: LeaderboardEntry[] = [];
+  allCitizenEntries: LeaderboardEntry[] = [];
   districtsSummary: DistrictsSummary | null = null;
   districts: string[] = ['San Isidro', 'Miraflores', 'Lince', 'Surco', 'Surquillo', 'Barranco', 'Breña'];
   selectedDistrict = 'ALL';
@@ -157,6 +178,25 @@ export class LeaderboardComponent implements OnInit {
   readonly displayedColumns = ['rank', 'user', 'district', 'co2', 'points', 'trips', 'streak'];
 
   constructor(private api: ApiService, public i18n: I18nService) {}
+
+  get totalCitizenCount(): number {
+    return this.allCitizenEntries.length || this.entries.length || 6;
+  }
+
+  get districtStandings(): { district: string; totalCo2Kg: number; totalPoints: number; tripsCount: number }[] {
+    const source = this.allCitizenEntries.length ? this.allCitizenEntries : this.entries;
+    const map = new Map<string, { district: string; totalCo2Kg: number; totalPoints: number; tripsCount: number }>();
+    for (const e of source) {
+      const curr = map.get(e.district) || { district: e.district, totalCo2Kg: 0, totalPoints: 0, tripsCount: 0 };
+      curr.totalCo2Kg = Math.round((curr.totalCo2Kg + (e.totalCo2SavedKg || 0)) * 100) / 100;
+      curr.totalPoints += e.currentPoints || 0;
+      curr.tripsCount += e.tripsCount || 0;
+      map.set(e.district, curr);
+    }
+    return Array.from(map.values()).sort((a, b) =>
+      this.sortBy === 'points' ? b.totalPoints - a.totalPoints : b.totalCo2Kg - a.totalCo2Kg
+    );
+  }
 
   ngOnInit(): void {
     this.loadLeaderboard();
@@ -169,6 +209,11 @@ export class LeaderboardComponent implements OnInit {
   }
 
   loadLeaderboard(): void {
-    this.api.getLeaderboard(this.selectedDistrict, this.sortBy).subscribe(res => (this.entries = res));
+    this.api.getLeaderboard(this.selectedDistrict, this.sortBy).subscribe(res => {
+      this.entries = res;
+      if (this.selectedDistrict === 'ALL') {
+        this.allCitizenEntries = res;
+      }
+    });
   }
 }

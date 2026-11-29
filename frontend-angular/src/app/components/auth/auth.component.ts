@@ -118,9 +118,14 @@ import { I18nService } from '../../services/i18n.service';
             </div>
           </div>
 
-          <div class="toast-success" *ngIf="feedbackMsg">
+          <div class="toast-success" *ngIf="feedbackMsg" role="status">
             <app-icon name="check" [size]="17"></app-icon>
             <span>{{ feedbackMsg }}</span>
+          </div>
+
+          <div class="toast-error" *ngIf="errorMsg" role="alert">
+            <app-icon name="close" [size]="17"></app-icon>
+            <span>{{ errorMsg }}</span>
           </div>
         </mat-card>
 
@@ -129,11 +134,14 @@ import { I18nService } from '../../services/i18n.service';
           <mat-card class="eco-card" *ngIf="profile as p">
             <div class="profile-header">
               <img [src]="p.avatarUrl" [alt]="p.fullName" class="avatar-lg" />
-              <div>
+              <div style="flex: 1">
                 <span class="badge-emerald">{{ p.role === 'ROLE_ADMIN' ? i18n.t('auth.roleAdmin') : i18n.t('auth.roleUser') }}</span>
                 <h2>{{ p.fullName }}</h2>
                 <p class="card-sub">{{ p.email }}</p>
               </div>
+              <button mat-stroked-button type="button" (click)="onLogout()" class="btn-logout-inline">
+                <span>{{ i18n.t('auth.logoutBtn') }}</span>
+              </button>
             </div>
 
             <div class="kpi-mini-grid">
@@ -199,6 +207,7 @@ export class AuthComponent implements OnInit {
 
   profile: UserProfile | null = null;
   feedbackMsg = '';
+  errorMsg = '';
 
   constructor(private auth: AuthService, private api: ApiService, private router: Router, public i18n: I18nService) {
     this.customServerUrl = this.auth.apiBase;
@@ -209,34 +218,87 @@ export class AuthComponent implements OnInit {
   }
 
   refreshProfile(): void {
+    if (!this.auth.isAuthenticated) {
+      this.profile = null;
+      return;
+    }
     this.auth.getMyProfile().subscribe(res => (this.profile = res));
   }
 
+  private isValidEmail(email: string): boolean {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((email || '').trim());
+  }
+
+  private isValidPassword(pass: string): boolean {
+    return (pass || '').length >= 8 && /[A-Za-z]/.test(pass) && /[0-9]/.test(pass);
+  }
+
   onLogin(): void {
-    this.auth.login({ email: this.loginEmail, password: this.loginPassword }).subscribe(res => {
-      this.feedbackMsg = this.i18n.tn('auth.loggedAs', { name: res.fullName });
-      this.refreshProfile();
-      setTimeout(() => this.router.navigate(['/dashboard']), 700);
+    this.errorMsg = '';
+    this.feedbackMsg = '';
+    if (!this.isValidEmail(this.loginEmail)) {
+      this.errorMsg = this.i18n.t('auth.errInvalidEmail');
+      return;
+    }
+    if (!this.isValidPassword(this.loginPassword)) {
+      this.errorMsg = this.i18n.t('auth.errInvalidPassword');
+      return;
+    }
+    this.auth.login({ email: this.loginEmail.trim(), password: this.loginPassword }).subscribe({
+      next: res => {
+        this.feedbackMsg = this.i18n.tn('auth.loggedAs', { name: res.fullName });
+        this.refreshProfile();
+        setTimeout(() => this.router.navigate(['/dashboard']), 700);
+      },
+      error: () => {
+        this.errorMsg = this.i18n.t('auth.errCredentials');
+      }
     });
   }
 
   onRegister(): void {
+    this.errorMsg = '';
+    this.feedbackMsg = '';
     if (!this.regAcceptTerms) {
+      return;
+    }
+    if ((this.regName || '').trim().length < 2) {
+      this.errorMsg = this.i18n.t('auth.errNameRequired');
+      return;
+    }
+    if (!this.isValidEmail(this.regEmail)) {
+      this.errorMsg = this.i18n.t('auth.errInvalidEmail');
+      return;
+    }
+    if (!this.isValidPassword(this.regPassword)) {
+      this.errorMsg = this.i18n.t('auth.errInvalidPassword');
       return;
     }
     this.auth
       .register({
-        fullName: this.regName,
-        email: this.regEmail,
+        fullName: this.regName.trim(),
+        email: this.regEmail.trim(),
         password: this.regPassword,
         hasBicycle: this.regBicycle,
         maxWalkingMinutes: this.regWalkMin
       })
-      .subscribe(res => {
-        this.feedbackMsg = this.i18n.tn('auth.created', { name: res.fullName });
-        this.refreshProfile();
-        setTimeout(() => this.router.navigate(['/dashboard']), 700);
+      .subscribe({
+        next: res => {
+          this.feedbackMsg = this.i18n.tn('auth.created', { name: res.fullName });
+          this.refreshProfile();
+          setTimeout(() => this.router.navigate(['/dashboard']), 700);
+        },
+        error: () => {
+          this.errorMsg = this.i18n.t('auth.errCredentials');
+        }
       });
+  }
+
+  onLogout(): void {
+    this.auth.logout();
+    this.profile = null;
+    this.errorMsg = '';
+    this.feedbackMsg = this.i18n.t('auth.loggedOut');
   }
 
   quickDemoUser(): void {

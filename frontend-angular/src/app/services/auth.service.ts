@@ -14,9 +14,9 @@ const DEMO_USER_AUTH: AuthResponse = {
   fullName: 'Elena Rios',
   avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=elena',
   role: 'ROLE_USER',
-  currentPoints: 345,
-  currentLevel: 3,
-  streakDays: 5
+  currentPoints: 100,
+  currentLevel: 2,
+  streakDays: 1
 };
 
 const DEMO_ADMIN_AUTH: AuthResponse = {
@@ -27,9 +27,9 @@ const DEMO_ADMIN_AUTH: AuthResponse = {
   fullName: 'Administrador EcoCommute',
   avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=admin',
   role: 'ROLE_ADMIN',
-  currentPoints: 620,
-  currentLevel: 3,
-  streakDays: 7
+  currentPoints: 100,
+  currentLevel: 2,
+  streakDays: 1
 };
 
 @Injectable({ providedIn: 'root' })
@@ -114,12 +114,14 @@ export class AuthService {
   }
 
   login(payload: LoginRequest): Observable<AuthResponse> {
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((payload.email || '').trim());
+    const passOk = (payload.password || '').length >= 6;
     return this.http.post<AuthResponse>(`${this.apiBase}/api/v1/auth/login`, payload).pipe(
       timeout(3500),
       tap(res => this.setSession(res)),
       catchError(err => {
-        if (err?.status === 401 || err?.status === 400) {
-          throw err;
+        if (err?.status === 401 || err?.status === 400 || !emailOk || !passOk) {
+          throw err?.status ? err : { status: 401, error: { message: 'Invalid credentials' } };
         }
         // Resilient fallback when Render free tier is cold-starting
         if (payload.email.toLowerCase() === 'admin@ecocommute.org' && payload.password === 'Admin123!') {
@@ -140,9 +142,9 @@ export class AuthService {
           fullName: payload.email.split('@')[0],
           avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(payload.email)}`,
           role: payload.email.toLowerCase().includes('admin') ? 'ROLE_ADMIN' : 'ROLE_USER',
-          currentPoints: 180,
+          currentPoints: 100,
           currentLevel: 2,
-          streakDays: 2
+          streakDays: 1
         };
         this.setSession(customUser);
         return of(customUser);

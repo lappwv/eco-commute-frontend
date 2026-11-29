@@ -612,9 +612,10 @@ export class DashboardComponent implements OnInit {
   }
 
   getBarHeightPercent(grams: number): number {
+    if (!grams || grams <= 0) return 3;
     if (!this.summary?.weeklyTrend?.length) return 15;
     const max = Math.max(...this.summary.weeklyTrend.map(x => x.co2SavedGrams), 500);
-    return Math.max(14, Math.round((grams / max) * 100));
+    return Math.max(12, Math.round((grams / max) * 100));
   }
 
   trackByMode(_index: number, item: { mode: string; count: number }): string {
