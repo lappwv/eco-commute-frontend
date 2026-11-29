@@ -331,7 +331,7 @@ export class LimaPlacesService {
       neighbourhood: 'Barrio / Urbanización',
       stadium: 'Estadio / Recinto Deportivo',
       museum: 'Museo / Cultura',
-      Plaza: 'Plaza Pública'
+      plaza: 'Plaza Pública'
     };
     return map[t] || 'OpenStreetMap Lima';
   }
