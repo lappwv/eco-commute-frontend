@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, catchError, of, startWith, tap, timeout } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, finalize, of, startWith, switchMap, tap, timeout } from 'rxjs';
 import { AuthResponse, LoginRequest, RegisterRequest, UserProfile } from '../models/api.models';
+import { sessionGate } from './session-gate';
 
 export const DEFAULT_RENDER_API = 'https://ecocommute-backend-a14m.onrender.com';
 export const LOCAL_BACKEND_API = 'http://localhost:8080';
@@ -109,11 +110,14 @@ export class AuthService {
     }
     if (!creds) return;
 
+    // Las demas llamadas al backend esperan este login para no salir con el token demo
+    sessionGate.hold();
     this.http
       .post<AuthResponse>(`${this.apiBase}/api/v1/auth/login`, creds)
       .pipe(
         timeout(8000),
-        catchError(() => of(null))
+        catchError(() => of(null)),
+        finalize(() => sessionGate.release())
       )
       .subscribe(realAuth => {
         if (realAuth?.token && this.currentUserSubject.value?.email.toLowerCase() === realAuth.email.toLowerCase()) {
@@ -204,8 +208,8 @@ export class AuthService {
 
   getMyProfile(): Observable<UserProfile> {
     const fallback = this.buildFallbackProfile();
-    return this.http.get<UserProfile>(`${this.apiBase}/api/v1/users/me`).pipe(
-      timeout(2500),
+    return sessionGate.whenReady().pipe(
+      switchMap(() => this.http.get<UserProfile>(`${this.apiBase}/api/v1/users/me`).pipe(timeout(2500))),
       catchError(() => of(fallback)),
       startWith(fallback)
     );
