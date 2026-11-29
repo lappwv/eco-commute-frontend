@@ -8,6 +8,7 @@ describe('authInterceptor', () => {
   let http: HttpClient;
   let httpMock: HttpTestingController;
   let auth: AuthService;
+  let constructorUrls: string[];
 
   beforeEach(() => {
     localStorage.clear();
@@ -17,11 +18,17 @@ describe('authInterceptor', () => {
     http = TestBed.inject(HttpClient);
     httpMock = TestBed.inject(HttpTestingController);
     auth = TestBed.inject(AuthService);
-    httpMock.match(() => true).forEach(req => req.error(new ProgressEvent('error')));
+    const pending = httpMock.match(() => true);
+    constructorUrls = pending.map(req => req.request.url);
+    pending.forEach(req => req.error(new ProgressEvent('error')));
     localStorage.setItem('ecocommute_jwt', 'token-real-123');
   });
 
   afterEach(() => httpMock.verify());
+
+  it('AuthService puede pedir el JWT real al iniciar sin dependencia circular con el interceptor', () => {
+    expect(constructorUrls).toContain(`${auth.apiBase}/api/v1/auth/login`);
+  });
 
   it('agrega Authorization a las llamadas al backend', () => {
     http.get(`${auth.apiBase}/api/v1/trips`).subscribe();
