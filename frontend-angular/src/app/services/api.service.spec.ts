@@ -1,20 +1,105 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { take } from 'rxjs';
 import { ApiService } from './api.service';
+import { AuthService } from './auth.service';
+import { TripRequest } from '../models/api.models';
+
+const TRIP: TripRequest = {
+  transportMode: 'BICYCLE',
+  originName: 'Miraflores',
+  originLat: -12.12,
+  originLng: -77.03,
+  destinationName: 'Barranco',
+  destinationLat: -12.15,
+  destinationLng: -77.02,
+  distanceKm: 4,
+  durationMinutes: 15
+};
 
 describe('ApiService', () => {
   let service: ApiService;
   let httpMock: HttpTestingController;
+  let snackBar: jasmine.SpyObj<MatSnackBar>;
 
   beforeEach(() => {
     localStorage.clear();
+    snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: MatSnackBar, useValue: snackBar }]
     });
     service = TestBed.inject(ApiService);
     httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  function useRealSession(): void {
+    const auth = TestBed.inject(AuthService);
+    httpMock.match(() => true).forEach(req => req.error(new ProgressEvent('error')));
+    auth.login({ email: 'ana@correo.pe', password: 'Clave1234' }).subscribe();
+    httpMock
+      .expectOne(r => r.url.endsWith('/api/v1/auth/login'))
+      .flush({ ...auth.buildFallbackProfile(), email: 'ana@correo.pe', token: 'jwt-real', tokenType: 'Bearer' });
+    expect(auth.isDemoSession).toBeFalse();
+  }
+
+  it('recordTrip propaga el 401 del backend sin guardar local', done => {
+    useRealSession();
+    service.recordTrip(TRIP).subscribe({
+      next: () => fail('no deberia guardar el viaje'),
+      error: err => {
+        expect(err.status).toBe(401);
+        expect(service.describeError(err)).toContain('sesión');
+        expect(snackBar.open).not.toHaveBeenCalled();
+        done();
+      }
+    });
+    httpMock.expectOne(r => r.method === 'POST' && r.url.endsWith('/api/v1/trips')).flush({}, { status: 401, statusText: 'Unauthorized' });
+  });
+
+  it('recordTrip con sesion demo tambien propaga el 401 (no es falta de conexion)', done => {
+    service.recordTrip(TRIP).subscribe({
+      next: () => fail('no deberia guardar el viaje'),
+      error: err => {
+        expect(err.status).toBe(401);
+        done();
+      }
+    });
+    httpMock.expectOne(r => r.method === 'POST' && r.url.endsWith('/api/v1/trips')).flush({}, { status: 401, statusText: 'Unauthorized' });
+  });
+
+  it('recordTrip sin conexion en sesion demo guarda local y avisa', done => {
+    service.recordTrip(TRIP).subscribe(saved => {
+      expect(saved.originName).toBe('Miraflores');
+      expect(snackBar.open).toHaveBeenCalledWith('Guardado solo en este dispositivo (modo demo sin conexion)', jasmine.any(String), jasmine.any(Object));
+      done();
+    });
+    httpMock.expectOne(r => r.method === 'POST' && r.url.endsWith('/api/v1/trips')).error(new ProgressEvent('error'));
+  });
+
+  it('recordTrip sin conexion con sesion real falla con servidor no disponible', done => {
+    useRealSession();
+    service.recordTrip(TRIP).subscribe({
+      next: () => fail('no deberia guardar local con sesion real'),
+      error: err => {
+        expect(err.status).toBe(0);
+        expect(service.describeError(err)).toBe('Servidor no disponible, intenta en unos segundos');
+        done();
+      }
+    });
+    httpMock.expectOne(r => r.method === 'POST' && r.url.endsWith('/api/v1/trips')).error(new ProgressEvent('error'));
+  });
+
+  it('deleteAdminReward propaga el 403 del backend', done => {
+    service.deleteAdminReward(1).subscribe({
+      next: () => fail('no deberia borrar local'),
+      error: err => {
+        expect(err.status).toBe(403);
+        done();
+      }
+    });
+    httpMock.expectOne(r => r.method === 'DELETE').flush({}, { status: 403, statusText: 'Forbidden' });
   });
 
   afterEach(() => {

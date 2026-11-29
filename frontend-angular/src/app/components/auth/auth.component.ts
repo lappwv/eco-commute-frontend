@@ -250,8 +250,8 @@ export class AuthComponent implements OnInit {
         this.refreshProfile();
         setTimeout(() => this.router.navigate(['/dashboard']), 700);
       },
-      error: () => {
-        this.errorMsg = this.i18n.t('auth.errCredentials');
+      error: err => {
+        this.errorMsg = this.authErrorMessage(err, 'auth.errCredentials');
       }
     });
   }
@@ -288,10 +288,17 @@ export class AuthComponent implements OnInit {
           this.refreshProfile();
           setTimeout(() => this.router.navigate(['/dashboard']), 700);
         },
-        error: () => {
-          this.errorMsg = this.i18n.t('auth.errCredentials');
+        error: err => {
+          this.errorMsg = this.authErrorMessage(err, 'auth.errRegister');
         }
       });
+  }
+
+  private authErrorMessage(err: { status?: number; error?: { message?: string } } | null, fallbackKey: string): string {
+    const status = err?.status ?? 0;
+    if (status === 0 || status >= 500) return this.i18n.t('auth.errServerUnavailable');
+    if (status === 409) return this.i18n.t('auth.errEmailTaken');
+    return this.i18n.t(fallbackKey);
   }
 
   onLogout(): void {

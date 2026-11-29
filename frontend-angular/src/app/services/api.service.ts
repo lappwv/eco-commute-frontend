@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { BehaviorSubject, Observable, catchError, map, of, startWith, tap, timeout } from 'rxjs';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { BehaviorSubject, Observable, catchError, map, of, startWith, tap, throwError, timeout } from 'rxjs';
 import {
   AiRecommendation,
   BadgeCatalogItem,
@@ -24,7 +25,8 @@ import {
   TripRequest,
   TripResponse
 } from '../models/api.models';
-import { AuthService } from './auth.service';
+import { AuthService, isOfflineError } from './auth.service';
+import { I18nService } from './i18n.service';
 
 const MODE_CO2_G_PER_KM: Record<TransportMode, number> = {
   BICYCLE: 0,
@@ -300,12 +302,47 @@ export class ApiService {
     }
   ];
 
-  constructor(private http: HttpClient, private auth: AuthService) {
+  constructor(
+    private http: HttpClient,
+    private auth: AuthService,
+    private i18n: I18nService,
+    private snackBar: MatSnackBar
+  ) {
     this.checkHealth().subscribe();
   }
 
   private get base(): string {
     return this.auth.apiBase;
+  }
+
+  /**
+   * Manejo de error para escrituras: el guardado local solo aplica sin conexion (status 0 o timeout)
+   * y con sesion demo. Cualquier respuesta HTTP del backend (401, 403, 404, 500...) se propaga.
+   */
+  private writeFallback<T>(saveLocally: () => T): (err: unknown) => Observable<T> {
+    return err => {
+      if (isOfflineError(err) && this.auth.isDemoSession) {
+        const value = saveLocally();
+        this.snackBar.open(this.i18n.t('api.demoLocalSaved'), this.i18n.t('api.close'), { duration: 5000 });
+        return of(value);
+      }
+      if (isOfflineError(err)) {
+        return throwError(() => ({ status: 0, error: { message: this.i18n.t('api.serverUnavailable') } }));
+      }
+      return throwError(() => err);
+    };
+  }
+
+  /** Texto para mostrar en un MatSnackBar a partir de un error propagado por este servicio. */
+  describeError(err: unknown): string {
+    const e = err as { status?: number; error?: { message?: unknown } } | null;
+    const backendMsg = typeof e?.error?.message === 'string' ? e.error.message : '';
+    const status = e?.status ?? 0;
+    if (status === 0) return backendMsg || this.i18n.t('api.serverUnavailable');
+    if (status === 401) return this.i18n.t('api.unauthorized');
+    if (status === 403) return this.i18n.t('api.forbidden');
+    if (status === 404) return this.i18n.t('api.notFound');
+    return backendMsg || this.i18n.tn('api.requestFailed', { status });
   }
 
   private stripEmoji(text: string): string {
@@ -498,12 +535,14 @@ export class ApiService {
         this.localTrips = [saved, ...this.localTrips];
         this.auth.updatePointsAndLevel(saved.pointsEarned);
       }),
-      catchError(() => {
-        const created = this.buildLocalTrip('trip-' + Date.now(), req);
-        this.localTrips = [created, ...this.localTrips];
-        this.auth.updatePointsAndLevel(created.pointsEarned);
-        return of(created);
-      })
+      catchError(
+        this.writeFallback(() => {
+          const created = this.buildLocalTrip('trip-' + Date.now(), req);
+          this.localTrips = [created, ...this.localTrips];
+          this.auth.updatePointsAndLevel(created.pointsEarned);
+          return created;
+        })
+      )
     );
   }
 
@@ -517,12 +556,14 @@ export class ApiService {
         this.localTrips = this.localTrips.map(t => (t.id === tripId ? updated : t));
         this.recalculateLocalPoints();
       }),
-      catchError(() => {
-        const updated = this.buildLocalTrip(tripId, req);
-        this.localTrips = this.localTrips.map(t => (t.id === tripId ? updated : t));
-        this.recalculateLocalPoints();
-        return of(updated);
-      })
+      catchError(
+        this.writeFallback(() => {
+          const updated = this.buildLocalTrip(tripId, req);
+          this.localTrips = this.localTrips.map(t => (t.id === tripId ? updated : t));
+          this.recalculateLocalPoints();
+          return updated;
+        })
+      )
     );
   }
 
@@ -534,11 +575,13 @@ export class ApiService {
         this.localTrips = this.localTrips.filter(t => t.id !== tripId);
         this.recalculateLocalPoints();
       }),
-      catchError(() => {
-        this.localTrips = this.localTrips.filter(t => t.id !== tripId);
-        this.recalculateLocalPoints();
-        return of(void 0);
-      })
+      catchError(
+        this.writeFallback(() => {
+          this.localTrips = this.localTrips.filter(t => t.id !== tripId);
+          this.recalculateLocalPoints();
+          return void 0;
+        })
+      )
     );
   }
 
@@ -897,29 +940,28 @@ export class ApiService {
           this.auth.updatePointsAndLevel(-res.redemption.pointsUsed);
         }
       }),
-      catchError(err => {
-        if (err?.status === 400 || err?.status === 409) {
-          throw err;
-        }
-        const reward = this.localRewards.find(r => r.id === rewardId);
-        if (!reward) throw new Error('Beneficio no encontrado');
-        const currentPts = this.auth.currentUser?.currentPoints || 0;
-        if (currentPts < reward.pointsCost) {
-          throw { error: { message: 'Aún no tienes suficientes puntos disponibles para este canje.' } };
-        }
-        const redemption: RedemptionItem = {
-          id: Date.now(),
-          rewardCode: reward.code,
-          rewardTitle: reward.title,
-          rewardIconEmoji: reward.iconEmoji,
-          pointsUsed: reward.pointsCost,
-          status: 'COMPLETED',
-          createdAt: new Date().toISOString()
-        };
-        this.localRedemptions = [redemption, ...this.localRedemptions];
-        this.auth.updatePointsAndLevel(-reward.pointsCost);
-        return of({ redemption });
-      })
+      catchError(
+        this.writeFallback(() => {
+          const reward = this.localRewards.find(r => r.id === rewardId);
+          if (!reward) throw new Error('Beneficio no encontrado');
+          const currentPts = this.auth.currentUser?.currentPoints || 0;
+          if (currentPts < reward.pointsCost) {
+            throw { error: { message: 'Aún no tienes suficientes puntos disponibles para este canje.' } };
+          }
+          const redemption: RedemptionItem = {
+            id: Date.now(),
+            rewardCode: reward.code,
+            rewardTitle: reward.title,
+            rewardIconEmoji: reward.iconEmoji,
+            pointsUsed: reward.pointsCost,
+            status: 'COMPLETED',
+            createdAt: new Date().toISOString()
+          };
+          this.localRedemptions = [redemption, ...this.localRedemptions];
+          this.auth.updatePointsAndLevel(-reward.pointsCost);
+          return { redemption };
+        })
+      )
     );
   }
 
@@ -975,11 +1017,13 @@ export class ApiService {
         this.backendOnlineSubject.next(true);
         this.localRewards = [...this.localRewards, saved];
       }),
-      catchError(() => {
-        const created: RewardItem = { ...req, id: Date.now() };
-        this.localRewards = [...this.localRewards, created];
-        return of(created);
-      })
+      catchError(
+        this.writeFallback(() => {
+          const created: RewardItem = { ...req, id: Date.now() };
+          this.localRewards = [...this.localRewards, created];
+          return created;
+        })
+      )
     );
   }
 
@@ -990,11 +1034,13 @@ export class ApiService {
         this.backendOnlineSubject.next(true);
         this.localRewards = this.localRewards.map(r => (r.id === id ? updated : r));
       }),
-      catchError(() => {
-        const updated: RewardItem = { ...req, id };
-        this.localRewards = this.localRewards.map(r => (r.id === id ? updated : r));
-        return of(updated);
-      })
+      catchError(
+        this.writeFallback(() => {
+          const updated: RewardItem = { ...req, id };
+          this.localRewards = this.localRewards.map(r => (r.id === id ? updated : r));
+          return updated;
+        })
+      )
     );
   }
 
@@ -1005,10 +1051,12 @@ export class ApiService {
         this.backendOnlineSubject.next(true);
         this.localRewards = this.localRewards.filter(r => r.id !== id);
       }),
-      catchError(() => {
-        this.localRewards = this.localRewards.filter(r => r.id !== id);
-        return of(void 0);
-      })
+      catchError(
+        this.writeFallback(() => {
+          this.localRewards = this.localRewards.filter(r => r.id !== id);
+          return void 0;
+        })
+      )
     );
   }
 
@@ -1032,11 +1080,13 @@ export class ApiService {
         this.backendOnlineSubject.next(true);
         this.localChallenges = [...this.localChallenges, saved];
       }),
-      catchError(() => {
-        const created: ChallengeItem = { ...req, id: Date.now() };
-        this.localChallenges = [...this.localChallenges, created];
-        return of(created);
-      })
+      catchError(
+        this.writeFallback(() => {
+          const created: ChallengeItem = { ...req, id: Date.now() };
+          this.localChallenges = [...this.localChallenges, created];
+          return created;
+        })
+      )
     );
   }
 
@@ -1047,11 +1097,13 @@ export class ApiService {
         this.backendOnlineSubject.next(true);
         this.localChallenges = this.localChallenges.map(c => (c.id === id ? updated : c));
       }),
-      catchError(() => {
-        const updated: ChallengeItem = { ...req, id };
-        this.localChallenges = this.localChallenges.map(c => (c.id === id ? updated : c));
-        return of(updated);
-      })
+      catchError(
+        this.writeFallback(() => {
+          const updated: ChallengeItem = { ...req, id };
+          this.localChallenges = this.localChallenges.map(c => (c.id === id ? updated : c));
+          return updated;
+        })
+      )
     );
   }
 
@@ -1062,10 +1114,12 @@ export class ApiService {
         this.backendOnlineSubject.next(true);
         this.localChallenges = this.localChallenges.filter(c => c.id !== id);
       }),
-      catchError(() => {
-        this.localChallenges = this.localChallenges.filter(c => c.id !== id);
-        return of(void 0);
-      })
+      catchError(
+        this.writeFallback(() => {
+          this.localChallenges = this.localChallenges.filter(c => c.id !== id);
+          return void 0;
+        })
+      )
     );
   }
 }

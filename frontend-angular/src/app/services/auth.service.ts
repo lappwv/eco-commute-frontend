@@ -5,6 +5,15 @@ import { AuthResponse, LoginRequest, RegisterRequest, UserProfile } from '../mod
 
 export const DEFAULT_RENDER_API = 'https://ecocommute-backend-a14m.onrender.com';
 export const LOCAL_BACKEND_API = 'http://localhost:8080';
+export const DEMO_TOKEN_PREFIX = 'demo-jwt-token-';
+export const SERVER_UNAVAILABLE_MESSAGE = 'Servidor no disponible, intenta en unos segundos';
+const AUTH_TIMEOUT_MS = 15000;
+
+/** True cuando no hubo respuesta HTTP: sin conexion (status 0) o timeout de rxjs. */
+export function isOfflineError(err: unknown): boolean {
+  const e = err as { status?: number; name?: string } | null;
+  return !!e && (e.status === 0 || e.name === 'TimeoutError');
+}
 
 const DEMO_USER_AUTH: AuthResponse = {
   token: 'demo-jwt-token-elena-rios',
@@ -50,7 +59,8 @@ export class AuthService {
       if (savedUser) {
         try {
           const parsed = JSON.parse(savedUser) as AuthResponse;
-          this.setSession(parsed);
+          // Las sesiones "resilient-jwt-" se creaban sin backend para cualquier correo; ya no son validas
+          this.setSession(parsed?.token?.startsWith('resilient-jwt-') ? DEMO_USER_AUTH : parsed);
         } catch {
           this.setSession(DEMO_USER_AUTH);
         }
@@ -89,8 +99,7 @@ export class AuthService {
   private trySilentBackendTokenUpgrade(): void {
     const u = this.currentUserSubject.value;
     if (!u || !u.token) return;
-    const isPlaceholder = u.token.startsWith('demo-jwt-token-') || u.token.startsWith('resilient-jwt-');
-    if (!isPlaceholder) return;
+    if (!u.token.startsWith(DEMO_TOKEN_PREFIX)) return;
 
     let creds: LoginRequest | null = null;
     if (u.email.toLowerCase() === 'demo@ecocommute.org') {
@@ -117,65 +126,49 @@ export class AuthService {
     const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((payload.email || '').trim());
     const passOk = (payload.password || '').length >= 6;
     return this.http.post<AuthResponse>(`${this.apiBase}/api/v1/auth/login`, payload).pipe(
-      timeout(3500),
+      timeout(AUTH_TIMEOUT_MS),
       tap(res => this.setSession(res)),
       catchError(err => {
-        if (err?.status === 401 || err?.status === 400 || !emailOk || !passOk) {
+        if (!emailOk || !passOk) {
           throw err?.status ? err : { status: 401, error: { message: 'Invalid credentials' } };
         }
-        // Resilient fallback when Render free tier is cold-starting
-        if (payload.email.toLowerCase() === 'admin@ecocommute.org' && payload.password === 'Admin123!') {
-          this.setSession(DEMO_ADMIN_AUTH);
-          setTimeout(() => this.trySilentBackendTokenUpgrade(), 8000);
-          return of(DEMO_ADMIN_AUTH);
+        if (!isOfflineError(err)) {
+          throw err;
         }
-        if (payload.email.toLowerCase() === 'demo@ecocommute.org' && payload.password === 'Demo123!') {
-          this.setSession(DEMO_USER_AUTH);
+        // Sin respuesta del backend (Render despertando): solo las cuentas demo entran offline
+        const demoAuth = this.matchDemoAccount(payload);
+        if (demoAuth) {
+          this.setSession(demoAuth);
           setTimeout(() => this.trySilentBackendTokenUpgrade(), 8000);
-          return of(DEMO_USER_AUTH);
+          return of(demoAuth);
         }
-        const customUser: AuthResponse = {
-          token: 'resilient-jwt-' + Date.now(),
-          tokenType: 'Bearer',
-          id: 'user-' + Date.now(),
-          email: payload.email,
-          fullName: payload.email.split('@')[0],
-          avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(payload.email)}`,
-          role: payload.email.toLowerCase().includes('admin') ? 'ROLE_ADMIN' : 'ROLE_USER',
-          currentPoints: 100,
-          currentLevel: 2,
-          streakDays: 1
-        };
-        this.setSession(customUser);
-        return of(customUser);
+        throw { status: 0, error: { message: SERVER_UNAVAILABLE_MESSAGE } };
       })
     );
   }
 
+  private matchDemoAccount(payload: LoginRequest): AuthResponse | null {
+    const email = (payload.email || '').trim().toLowerCase();
+    if (email === 'admin@ecocommute.org' && payload.password === 'Admin123!') return DEMO_ADMIN_AUTH;
+    if (email === 'demo@ecocommute.org' && payload.password === 'Demo123!') return DEMO_USER_AUTH;
+    return null;
+  }
+
   register(payload: RegisterRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiBase}/api/v1/auth/register`, payload).pipe(
-      timeout(3500),
+      timeout(AUTH_TIMEOUT_MS),
       tap(res => this.setSession(res)),
       catchError(err => {
-        if (err?.status === 400 || err?.status === 409) {
-          throw err;
+        if (isOfflineError(err)) {
+          throw { status: 0, error: { message: SERVER_UNAVAILABLE_MESSAGE } };
         }
-        const newUser: AuthResponse = {
-          token: 'resilient-jwt-' + Date.now(),
-          tokenType: 'Bearer',
-          id: 'user-' + Date.now(),
-          email: payload.email,
-          fullName: payload.fullName,
-          avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(payload.email)}`,
-          role: 'ROLE_USER',
-          currentPoints: 0,
-          currentLevel: 1,
-          streakDays: 0
-        };
-        this.setSession(newUser);
-        return of(newUser);
+        throw err;
       })
     );
+  }
+
+  get isDemoSession(): boolean {
+    return !!this.currentUser?.token?.startsWith(DEMO_TOKEN_PREFIX);
   }
 
   buildFallbackProfile(): UserProfile {
