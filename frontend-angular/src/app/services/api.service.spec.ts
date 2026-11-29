@@ -5,6 +5,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { take } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
+import { sessionGate } from './session-gate';
 import { TripRequest } from '../models/api.models';
 
 const TRIP: TripRequest = {
@@ -32,6 +33,8 @@ describe('ApiService', () => {
     });
     service = TestBed.inject(ApiService);
     httpMock = TestBed.inject(HttpTestingController);
+    // El login silencioso del constructor de AuthService queda sin respuesta: lo cerramos para liberar sessionGate
+    httpMock.match(r => r.url.endsWith('/api/v1/auth/login')).forEach(r => r.error(new ProgressEvent('error')));
   });
 
   function useRealSession(): void {
@@ -160,5 +163,17 @@ describe('ApiService', () => {
         }
       });
     httpMock.match(() => true).forEach(req => req.error(new ProgressEvent('error')));
+  });
+
+  it('espera el JWT real antes de pedir el dashboard, pero muestra el resumen local al instante', () => {
+    sessionGate.hold();
+    const emitted: unknown[] = [];
+    service.getDashboardSummary().subscribe(v => emitted.push(v));
+    expect(emitted.length).toBe(1);
+    httpMock.expectNone(r => r.url.endsWith('/api/v1/dashboard/summary'));
+
+    sessionGate.release();
+    httpMock.expectOne(r => r.url.endsWith('/api/v1/dashboard/summary')).flush({});
+    expect(emitted.length).toBe(2);
   });
 });

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { BehaviorSubject, Observable, catchError, map, of, startWith, tap, throwError, timeout } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, map, of, startWith, switchMap, tap, throwError, timeout } from 'rxjs';
 import {
   AiRecommendation,
   BadgeCatalogItem,
@@ -27,6 +27,7 @@ import {
 } from '../models/api.models';
 import { AuthService, isOfflineError } from './auth.service';
 import { I18nService } from './i18n.service';
+import { sessionGate } from './session-gate';
 
 const MODE_CO2_G_PER_KM: Record<TransportMode, number> = {
   BICYCLE: 0,
@@ -311,6 +312,14 @@ export class ApiService {
     this.checkHealth().subscribe();
   }
 
+  /**
+   * Al iniciar, AuthService cambia el token demo por un JWT real. Las llamadas esperan a que termine
+   * (sessionGate) para no salir con el token demo y recibir 401; el timeout de cada llamada corre despues.
+   */
+  private afterSession<T>(request: () => Observable<T>): Observable<T> {
+    return sessionGate.whenReady().pipe(switchMap(request));
+  }
+
   private get base(): string {
     return this.auth.apiBase;
   }
@@ -464,7 +473,7 @@ export class ApiService {
 
   planRoutes(req: RoutePlanRequest): Observable<RoutePlanResponse> {
     const fallback = this.buildFallbackRoutePlan(req);
-    return this.http.post<RoutePlanResponse>(`${this.base}/api/v1/routes/plan`, req).pipe(
+    return this.afterSession(() => this.http.post<RoutePlanResponse>(`${this.base}/api/v1/routes/plan`, req).pipe(
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
       map(res => ({
@@ -482,9 +491,8 @@ export class ApiService {
           title: this.stripEmoji(res.aiGreenCorridorRoute.title)
         }
       })),
-      catchError(() => of(fallback)),
-      startWith(fallback)
-    );
+      catchError(() => of(fallback))
+    )).pipe(startWith(fallback));
   }
 
   // HU04, HU05 - CRUD de Viajes
@@ -503,7 +511,7 @@ export class ApiService {
   getTripsHistory(page = 0, size = 10): Observable<PageResponse<TripResponse>> {
     const fallback = this.buildFallbackTripsPage(page, size);
     const params = new HttpParams().set('page', page).set('size', size);
-    return this.http.get<PageResponse<TripResponse>>(`${this.base}/api/v1/trips/history`, { params }).pipe(
+    return this.afterSession(() => this.http.get<PageResponse<TripResponse>>(`${this.base}/api/v1/trips/history`, { params }).pipe(
       timeout(2500),
       tap(res => {
         this.backendOnlineSubject.next(true);
@@ -511,9 +519,8 @@ export class ApiService {
           this.localTrips = res.content;
         }
       }),
-      catchError(() => of(this.buildFallbackTripsPage(page, size))),
-      startWith(fallback)
-    );
+      catchError(() => of(this.buildFallbackTripsPage(page, size)))
+    )).pipe(startWith(fallback));
   }
 
   private normalizeBackendMode(mode: TransportMode): TransportMode {
@@ -527,7 +534,7 @@ export class ApiService {
 
   recordTrip(req: TripRequest): Observable<TripResponse> {
     const backendPayload: TripRequest = { ...req, transportMode: this.normalizeBackendMode(req.transportMode) };
-    return this.http.post<TripResponse>(`${this.base}/api/v1/trips`, backendPayload).pipe(
+    return this.afterSession(() => this.http.post<TripResponse>(`${this.base}/api/v1/trips`, backendPayload).pipe(
       timeout(4000),
       map(saved => ({ ...saved, transportMode: req.transportMode })),
       tap(saved => {
@@ -543,12 +550,12 @@ export class ApiService {
           return created;
         })
       )
-    );
+    ));
   }
 
   updateTrip(tripId: string, req: TripRequest): Observable<TripResponse> {
     const backendPayload: TripRequest = { ...req, transportMode: this.normalizeBackendMode(req.transportMode) };
-    return this.http.put<TripResponse>(`${this.base}/api/v1/trips/${tripId}`, backendPayload).pipe(
+    return this.afterSession(() => this.http.put<TripResponse>(`${this.base}/api/v1/trips/${tripId}`, backendPayload).pipe(
       timeout(4000),
       map(updated => ({ ...updated, transportMode: req.transportMode })),
       tap(updated => {
@@ -564,11 +571,11 @@ export class ApiService {
           return updated;
         })
       )
-    );
+    ));
   }
 
   deleteTrip(tripId: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/api/v1/trips/${tripId}`).pipe(
+    return this.afterSession(() => this.http.delete<void>(`${this.base}/api/v1/trips/${tripId}`).pipe(
       timeout(4000),
       tap(() => {
         this.backendOnlineSubject.next(true);
@@ -582,7 +589,7 @@ export class ApiService {
           return void 0;
         })
       )
-    );
+    ));
   }
 
   private buildLocalTrip(id: string, req: TripRequest): TripResponse {
@@ -685,33 +692,30 @@ export class ApiService {
 
   getDashboardSummary(): Observable<DashboardSummary> {
     const fallback = this.buildFallbackDashboardSummary();
-    return this.http.get<DashboardSummary>(`${this.base}/api/v1/dashboard/summary`).pipe(
+    return this.afterSession(() => this.http.get<DashboardSummary>(`${this.base}/api/v1/dashboard/summary`).pipe(
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
       map(res => (res && res.weeklyTrend?.length ? res : fallback)),
-      catchError(() => of(fallback)),
-      startWith(fallback)
-    );
+      catchError(() => of(fallback))
+    )).pipe(startWith(fallback));
   }
 
   getCommunityImpact(): Observable<CommunityImpact> {
     const fallback = this.buildFallbackCommunityImpact();
-    return this.http.get<CommunityImpact>(`${this.base}/api/v1/dashboard/community-impact`).pipe(
+    return this.afterSession(() => this.http.get<CommunityImpact>(`${this.base}/api/v1/dashboard/community-impact`).pipe(
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
-      catchError(() => of(fallback)),
-      startWith(fallback)
-    );
+      catchError(() => of(fallback))
+    )).pipe(startWith(fallback));
   }
 
   getRecommendations(): Observable<AiRecommendation> {
     const fallback = this.buildFallbackRecommendation();
-    return this.http.get<AiRecommendation>(`${this.base}/api/v1/dashboard/recommendations`).pipe(
+    return this.afterSession(() => this.http.get<AiRecommendation>(`${this.base}/api/v1/dashboard/recommendations`).pipe(
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
-      catchError(() => of(fallback)),
-      startWith(fallback)
-    );
+      catchError(() => of(fallback))
+    )).pipe(startWith(fallback));
   }
 
   // HU06, HU10, HU11 - Gamificación
@@ -732,12 +736,11 @@ export class ApiService {
 
   getGamificationStats(): Observable<GamificationStats> {
     const fallback = this.buildFallbackGamificationStats();
-    return this.http.get<GamificationStats>(`${this.base}/api/v1/gamification/stats`).pipe(
+    return this.afterSession(() => this.http.get<GamificationStats>(`${this.base}/api/v1/gamification/stats`).pipe(
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
-      catchError(() => of(this.buildFallbackGamificationStats())),
-      startWith(fallback)
-    );
+      catchError(() => of(this.buildFallbackGamificationStats()))
+    )).pipe(startWith(fallback));
   }
 
   private buildFallbackMilestones(): GamificationMilestones {
@@ -754,32 +757,29 @@ export class ApiService {
 
   getGamificationMilestones(): Observable<GamificationMilestones> {
     const fallback = this.buildFallbackMilestones();
-    return this.http.get<GamificationMilestones>(`${this.base}/api/v1/gamification/milestones`).pipe(
+    return this.afterSession(() => this.http.get<GamificationMilestones>(`${this.base}/api/v1/gamification/milestones`).pipe(
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
-      catchError(() => of(this.buildFallbackMilestones())),
-      startWith(fallback)
-    );
+      catchError(() => of(this.buildFallbackMilestones()))
+    )).pipe(startWith(fallback));
   }
 
   getUserBadges(): Observable<DashboardBadge[]> {
     const pts = this.localTrips.reduce((acc, t) => acc + t.pointsEarned, 0);
     const co2Kg = this.localTrips.reduce((acc, t) => acc + t.co2SavedGrams, 0) / 1000;
     const fallback = this.computeLocalDashboardBadges(pts, co2Kg, this.localTrips.length);
-    return this.http.get<DashboardBadge[]>(`${this.base}/api/v1/gamification/badges`).pipe(
+    return this.afterSession(() => this.http.get<DashboardBadge[]>(`${this.base}/api/v1/gamification/badges`).pipe(
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
-      catchError(() => of(fallback)),
-      startWith(fallback)
-    );
+      catchError(() => of(fallback))
+    )).pipe(startWith(fallback));
   }
 
   getBadgeCatalog(): Observable<BadgeCatalogItem[]> {
-    return this.http.get<BadgeCatalogItem[]>(`${this.base}/api/v1/gamification/badges/catalog`).pipe(
+    return this.afterSession(() => this.http.get<BadgeCatalogItem[]>(`${this.base}/api/v1/gamification/badges/catalog`).pipe(
       timeout(2500),
-      catchError(() => of(this.localBadges)),
-      startWith(this.localBadges)
-    );
+      catchError(() => of(this.localBadges))
+    )).pipe(startWith(this.localBadges));
   }
 
   private computeLocalDashboardBadges(points: number, co2Kg: number, tripsCount: number): DashboardBadge[] {
@@ -885,7 +885,7 @@ export class ApiService {
     if (district && district !== 'ALL') {
       params = params.set('district', district);
     }
-    return this.http.get<LeaderboardEntry[]>(`${this.base}/api/v1/leaderboard`, { params }).pipe(
+    return this.afterSession(() => this.http.get<LeaderboardEntry[]>(`${this.base}/api/v1/leaderboard`, { params }).pipe(
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
       map(list => {
@@ -897,9 +897,8 @@ export class ApiService {
         }
         return cleaned;
       }),
-      catchError(() => of(fallback)),
-      startWith(fallback)
-    );
+      catchError(() => of(fallback))
+    )).pipe(startWith(fallback));
   }
 
   getDistrictsSummary(): Observable<DistrictsSummary> {
@@ -908,30 +907,28 @@ export class ApiService {
       activeDistricts: ['San Isidro', 'Lince', 'Surco', 'Surquillo', 'Barranco', 'Breña'],
       totalRankedUsers: 6
     };
-    return this.http.get<DistrictsSummary>(`${this.base}/api/v1/leaderboard/districts/summary`).pipe(
+    return this.afterSession(() => this.http.get<DistrictsSummary>(`${this.base}/api/v1/leaderboard/districts/summary`).pipe(
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
-      catchError(() => of(fallback)),
-      startWith(fallback)
-    );
+      catchError(() => of(fallback))
+    )).pipe(startWith(fallback));
   }
 
   // HU12, HU13, HU14 - Recompensas, Canjes y Retos
   getRewards(): Observable<RewardItem[]> {
     const fallback = this.localRewards.filter(r => r.active);
-    return this.http.get<RewardItem[]>(`${this.base}/api/v1/rewards`).pipe(
+    return this.afterSession(() => this.http.get<RewardItem[]>(`${this.base}/api/v1/rewards`).pipe(
       timeout(2500),
       tap(list => {
         this.backendOnlineSubject.next(true);
         if (list?.length) this.localRewards = list;
       }),
-      catchError(() => of(this.localRewards.filter(r => r.active))),
-      startWith(fallback)
-    );
+      catchError(() => of(this.localRewards.filter(r => r.active)))
+    )).pipe(startWith(fallback));
   }
 
   redeemReward(rewardId: number): Observable<RedeemResponse> {
-    return this.http.post<RedeemResponse>(`${this.base}/api/v1/rewards/${rewardId}/redeem`, {}).pipe(
+    return this.afterSession(() => this.http.post<RedeemResponse>(`${this.base}/api/v1/rewards/${rewardId}/redeem`, {}).pipe(
       timeout(4000),
       tap(res => {
         this.backendOnlineSubject.next(true);
@@ -962,25 +959,24 @@ export class ApiService {
           return { redemption };
         })
       )
-    );
+    ));
   }
 
   getRedemptions(): Observable<RedemptionItem[]> {
     const fallback = [...this.localRedemptions];
-    return this.http.get<RedemptionItem[]>(`${this.base}/api/v1/redemptions`).pipe(
+    return this.afterSession(() => this.http.get<RedemptionItem[]>(`${this.base}/api/v1/redemptions`).pipe(
       timeout(2500),
       tap(list => {
         this.backendOnlineSubject.next(true);
         if (list) this.localRedemptions = list;
       }),
-      catchError(() => of([...this.localRedemptions])),
-      startWith(fallback)
-    );
+      catchError(() => of([...this.localRedemptions]))
+    )).pipe(startWith(fallback));
   }
 
   getChallenges(): Observable<ChallengeItem[]> {
     const fallback = this.localChallenges.filter(c => c.active);
-    return this.http.get<ChallengeItem[]>(`${this.base}/api/v1/challenges`).pipe(
+    return this.afterSession(() => this.http.get<ChallengeItem[]>(`${this.base}/api/v1/challenges`).pipe(
       timeout(2500),
       map(list =>
         (list || []).map(c =>
@@ -991,27 +987,25 @@ export class ApiService {
         this.backendOnlineSubject.next(true);
         if (list?.length) this.localChallenges = list;
       }),
-      catchError(() => of(this.localChallenges.filter(c => c.active))),
-      startWith(fallback)
-    );
+      catchError(() => of(this.localChallenges.filter(c => c.active)))
+    )).pipe(startWith(fallback));
   }
 
   // HU12, HU13 - Administración CRUD (ROLE_ADMIN)
   getAdminRewards(): Observable<RewardItem[]> {
     const fallback = [...this.localRewards];
-    return this.http.get<RewardItem[]>(`${this.base}/api/v1/admin/rewards`).pipe(
+    return this.afterSession(() => this.http.get<RewardItem[]>(`${this.base}/api/v1/admin/rewards`).pipe(
       timeout(2500),
       tap(list => {
         this.backendOnlineSubject.next(true);
         if (list) this.localRewards = list;
       }),
-      catchError(() => of([...this.localRewards])),
-      startWith(fallback)
-    );
+      catchError(() => of([...this.localRewards]))
+    )).pipe(startWith(fallback));
   }
 
   createAdminReward(req: RewardRequest): Observable<RewardItem> {
-    return this.http.post<RewardItem>(`${this.base}/api/v1/admin/rewards`, req).pipe(
+    return this.afterSession(() => this.http.post<RewardItem>(`${this.base}/api/v1/admin/rewards`, req).pipe(
       timeout(4000),
       tap(saved => {
         this.backendOnlineSubject.next(true);
@@ -1024,11 +1018,11 @@ export class ApiService {
           return created;
         })
       )
-    );
+    ));
   }
 
   updateAdminReward(id: number, req: RewardRequest): Observable<RewardItem> {
-    return this.http.put<RewardItem>(`${this.base}/api/v1/admin/rewards/${id}`, req).pipe(
+    return this.afterSession(() => this.http.put<RewardItem>(`${this.base}/api/v1/admin/rewards/${id}`, req).pipe(
       timeout(4000),
       tap(updated => {
         this.backendOnlineSubject.next(true);
@@ -1041,11 +1035,11 @@ export class ApiService {
           return updated;
         })
       )
-    );
+    ));
   }
 
   deleteAdminReward(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.base}/api/v1/admin/rewards/${id}`).pipe(
+    return this.afterSession(() => this.http.delete<void>(`${this.base}/api/v1/admin/rewards/${id}`).pipe(
       timeout(4000),
       tap(() => {
         this.backendOnlineSubject.next(true);
@@ -1057,24 +1051,23 @@ export class ApiService {
           return void 0;
         })
       )
-    );
+    ));
   }
 
   getAdminChallenges(): Observable<ChallengeItem[]> {
     const fallback = [...this.localChallenges];
-    return this.http.get<ChallengeItem[]>(`${this.base}/api/v1/admin/challenges`).pipe(
+    return this.afterSession(() => this.http.get<ChallengeItem[]>(`${this.base}/api/v1/admin/challenges`).pipe(
       timeout(2500),
       tap(list => {
         this.backendOnlineSubject.next(true);
         if (list) this.localChallenges = list;
       }),
-      catchError(() => of([...this.localChallenges])),
-      startWith(fallback)
-    );
+      catchError(() => of([...this.localChallenges]))
+    )).pipe(startWith(fallback));
   }
 
   createAdminChallenge(req: ChallengeRequest): Observable<ChallengeItem> {
-    return this.http.post<ChallengeItem>(`${this.base}/api/v1/admin/challenges`, req).pipe(
+    return this.afterSession(() => this.http.post<ChallengeItem>(`${this.base}/api/v1/admin/challenges`, req).pipe(
       timeout(4000),
       tap(saved => {
         this.backendOnlineSubject.next(true);
@@ -1087,11 +1080,11 @@ export class ApiService {
           return created;
         })
       )
-    );
+    ));
   }
 
   updateAdminChallenge(id: number, req: ChallengeRequest): Observable<ChallengeItem> {
-    return this.http.put<ChallengeItem>(`${this.base}/api/v1/admin/challenges/${id}`, req).pipe(
+    return this.afterSession(() => this.http.put<ChallengeItem>(`${this.base}/api/v1/admin/challenges/${id}`, req).pipe(
       timeout(4000),
       tap(updated => {
         this.backendOnlineSubject.next(true);
@@ -1104,11 +1097,11 @@ export class ApiService {
           return updated;
         })
       )
-    );
+    ));
   }
 
   deleteAdminChallenge(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.base}/api/v1/admin/challenges/${id}`).pipe(
+    return this.afterSession(() => this.http.delete<void>(`${this.base}/api/v1/admin/challenges/${id}`).pipe(
       timeout(4000),
       tap(() => {
         this.backendOnlineSubject.next(true);
@@ -1120,6 +1113,6 @@ export class ApiService {
           return void 0;
         })
       )
-    );
+    ));
   }
 }
