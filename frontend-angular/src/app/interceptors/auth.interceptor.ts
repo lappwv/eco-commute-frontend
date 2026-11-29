@@ -16,12 +16,19 @@ function currentApiBase(): string {
   return localStorage.getItem('ecocommute_api_base') || DEFAULT_RENDER_API;
 }
 
+/** Idioma del API segun el selector de la app: es_419 -> es-419, en_US -> en-US. */
+export function apiLanguage(): string {
+  return localStorage.getItem('ecocommute_locale') === 'en_US' ? 'en-US' : 'es-419';
+}
+
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (typeof window !== 'undefined' && isBackendUrl(req.url, currentApiBase())) {
+    const headers: Record<string, string> = { 'Accept-Language': apiLanguage() };
     const token = localStorage.getItem('ecocommute_jwt');
     if (token) {
-      return next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
+      headers['Authorization'] = `Bearer ${token}`;
     }
+    return next(req.clone({ setHeaders: headers }));
   }
   return next(req);
 };
