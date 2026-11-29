@@ -77,7 +77,19 @@ interface LimaPreset {
       <!-- 1. Escenario Unificado: Controles Verticales + Mapa Interactivo en un solo contenedor -->
       <div class="planner-unified-stage">
         <form (ngSubmit)="calculateRoutes()" class="planner-sidebar-form">
-          <h3>{{ i18n.t('routes.configureTrip') }}</h3>
+          <div class="planner-title-row">
+            <h3>{{ i18n.t('routes.configureTrip') }}</h3>
+            <button
+              type="button"
+              class="btn-swap-stops"
+              (click)="swapOriginAndDest()"
+              [title]="i18n.t('routes.swapStops')"
+              [attr.aria-label]="i18n.t('routes.swapStops')"
+            >
+              <span>⇅</span>
+              <small>{{ i18n.t('routes.swapStops') }}</small>
+            </button>
+          </div>
 
           <div class="vertical-route-stops">
             <mat-form-field appearance="outline" class="full-width">
@@ -88,13 +100,25 @@ interface LimaPreset {
                 type="text"
                 [(ngModel)]="originName"
                 (ngModelChange)="onOriginQueryChange($event)"
-                (focus)="onOriginQueryChange(originName)"
+                (focus)="onOriginFocus()"
                 name="originName"
                 required
                 [attr.title]="originName"
                 [placeholder]="i18n.t('routes.originPlaceholder')"
                 [matAutocomplete]="originAuto"
               />
+              <button
+                *ngIf="originName"
+                type="button"
+                matSuffix
+                class="input-clear-btn"
+                [title]="i18n.t('routes.clearField')"
+                [attr.aria-label]="i18n.t('routes.clearField')"
+                (mousedown)="$event.preventDefault()"
+                (click)="clearOrigin()"
+              >
+                <app-icon name="close" [size]="14"></app-icon>
+              </button>
               <mat-autocomplete
                 #originAuto="matAutocomplete"
                 class="eco-place-autocomplete"
@@ -105,7 +129,10 @@ interface LimaPreset {
                     <span class="eco-place-pin"><app-icon name="pin" [size]="14"></app-icon></span>
                     <div class="eco-place-copy">
                       <strong>{{ loc.name }}</strong>
-                      <small>{{ loc.district }} · {{ loc.tag }}</small>
+                      <small>
+                        {{ loc.district }} · {{ loc.tag }}
+                        <span class="live-osm-badge" *ngIf="loc.isLiveOsm">{{ i18n.t('routes.liveMapTag') }}</span>
+                      </small>
                     </div>
                   </div>
                 </mat-option>
@@ -120,13 +147,25 @@ interface LimaPreset {
                 type="text"
                 [(ngModel)]="destName"
                 (ngModelChange)="onDestQueryChange($event)"
-                (focus)="onDestQueryChange(destName)"
+                (focus)="onDestFocus()"
                 name="destName"
                 required
                 [attr.title]="destName"
                 [placeholder]="i18n.t('routes.destinationPlaceholder')"
                 [matAutocomplete]="destAuto"
               />
+              <button
+                *ngIf="destName"
+                type="button"
+                matSuffix
+                class="input-clear-btn"
+                [title]="i18n.t('routes.clearField')"
+                [attr.aria-label]="i18n.t('routes.clearField')"
+                (mousedown)="$event.preventDefault()"
+                (click)="clearDest()"
+              >
+                <app-icon name="close" [size]="14"></app-icon>
+              </button>
               <mat-autocomplete
                 #destAuto="matAutocomplete"
                 class="eco-place-autocomplete"
@@ -137,7 +176,10 @@ interface LimaPreset {
                     <span class="eco-place-pin dest"><app-icon name="flag" [size]="14"></app-icon></span>
                     <div class="eco-place-copy">
                       <strong>{{ loc.name }}</strong>
-                      <small>{{ loc.district }} · {{ loc.tag }}</small>
+                      <small>
+                        {{ loc.district }} · {{ loc.tag }}
+                        <span class="live-osm-badge" *ngIf="loc.isLiveOsm">{{ i18n.t('routes.liveMapTag') }}</span>
+                      </small>
                     </div>
                   </div>
                 </mat-option>
@@ -451,6 +493,48 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
     } catch {
       // Fallback if leaflet fails in headless test
     }
+  }
+
+  onOriginFocus(): void {
+    if (!this.originName || this.originName === this.lastResolvedOrigin) {
+      this.originSuggestions = this.limaPlaces.baseCatalog.slice(0, 12);
+    } else {
+      this.onOriginQueryChange(this.originName);
+    }
+  }
+
+  onDestFocus(): void {
+    if (!this.destName || this.destName === this.lastResolvedDest) {
+      this.destSuggestions = this.limaPlaces.baseCatalog.slice(0, 12);
+    } else {
+      this.onDestQueryChange(this.destName);
+    }
+  }
+
+  clearOrigin(): void {
+    this.originName = '';
+    this.originSuggestions = this.limaPlaces.baseCatalog.slice(0, 12);
+  }
+
+  clearDest(): void {
+    this.destName = '';
+    this.destSuggestions = this.limaPlaces.baseCatalog.slice(0, 12);
+  }
+
+  swapOriginAndDest(): void {
+    const tmpName = this.originName;
+    const tmpLat = this.originLat;
+    const tmpLng = this.originLng;
+    this.originName = this.destName;
+    this.originLat = this.destLat;
+    this.originLng = this.destLng;
+    this.destName = tmpName;
+    this.destLat = tmpLat;
+    this.destLng = tmpLng;
+    this.lastResolvedOrigin = this.originName;
+    this.lastResolvedDest = this.destName;
+    this.activePresetIndex = -1;
+    this.calculateRoutes(true);
   }
 
   onOriginQueryChange(query: string): void {

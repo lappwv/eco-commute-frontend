@@ -8676,3 +8676,72 @@ button[mat-stroked-button] .mdc-button__label {
   min-height: 52px !important;
   padding: 0.35rem 0.85rem !important;
 }
+
+.planner-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.planner-title-row h3 {
+  margin: 0 !important;
+}
+
+.btn-swap-stops {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text-main);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.btn-swap-stops:hover {
+  border-color: #16a34a;
+  background: rgba(22, 163, 74, 0.1);
+  transform: translateY(-1px);
+}
+
+.input-clear-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-right: 4px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.input-clear-btn:hover {
+  background: rgba(148, 163, 184, 0.2);
+  color: var(--text-main);
+}
+
+.live-osm-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.67rem;
+  font-weight: 700;
+  background: rgba(2, 132, 199, 0.14);
+  color: #0284c7;
+}
+
+[data-theme="dark"] .live-osm-badge {
+  background: rgba(56, 189, 248, 0.2);
+  color: #38bdf8;
+}

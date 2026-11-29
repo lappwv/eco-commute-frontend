@@ -438,7 +438,10 @@ const SPANISH_DICTIONARY: Record<string, string> = {
 
   'routes.gramsCo2': 'g de CO₂',
 
-  'routes.legendDirect': 'Ruta directa'
+  'routes.legendDirect': 'Ruta directa',
+  'routes.swapStops': 'Invertir origen y destino',
+  'routes.clearField': 'Limpiar campo',
+  'routes.liveMapTag': 'Mapa en vivo'
 };
 
 const ENGLISH_DICTIONARY: Record<string, string> = {
@@ -874,7 +877,10 @@ const ENGLISH_DICTIONARY: Record<string, string> = {
 
   'routes.gramsCo2': 'g of CO₂',
 
-  'routes.legendDirect': 'Direct route'
+  'routes.legendDirect': 'Direct route',
+  'routes.swapStops': 'Swap origin and destination',
+  'routes.clearField': 'Clear field',
+  'routes.liveMapTag': 'Live map'
 };
 
 const TRANSLATIONS: Record<LocaleCode, Record<string, string>> = {

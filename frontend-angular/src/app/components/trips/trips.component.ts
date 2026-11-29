@@ -82,12 +82,24 @@ type ModeFilter = TransportMode | 'ALL';
                   type="text"
                   [(ngModel)]="form.originName"
                   (ngModelChange)="onTripOriginQuery($event)"
-                  (focus)="onTripOriginQuery(form.originName)"
+                  (focus)="onTripOriginFocus()"
                   name="originName"
                   required
                   [placeholder]="i18n.t('trips.originPlaceholder')"
                   [matAutocomplete]="tripOriginAuto"
                 />
+                <button
+                  *ngIf="form.originName"
+                  type="button"
+                  matSuffix
+                  class="input-clear-btn"
+                  [title]="i18n.t('routes.clearField')"
+                  [attr.aria-label]="i18n.t('routes.clearField')"
+                  (mousedown)="$event.preventDefault()"
+                  (click)="form.originName = ''; tripOriginSuggestions = limaPlaces.baseCatalog.slice(0, 10)"
+                >
+                  <app-icon name="close" [size]="14"></app-icon>
+                </button>
                 <mat-autocomplete
                   #tripOriginAuto="matAutocomplete"
                   class="eco-place-autocomplete"
@@ -98,7 +110,10 @@ type ModeFilter = TransportMode | 'ALL';
                       <span class="eco-place-pin"><app-icon name="pin" [size]="14"></app-icon></span>
                       <div class="eco-place-copy">
                         <strong>{{ loc.name }}</strong>
-                        <small>{{ loc.district }} · {{ loc.tag }}</small>
+                        <small>
+                          {{ loc.district }} · {{ loc.tag }}
+                          <span class="live-osm-badge" *ngIf="loc.isLiveOsm">{{ i18n.t('routes.liveMapTag') }}</span>
+                        </small>
                       </div>
                     </div>
                   </mat-option>
@@ -112,12 +127,24 @@ type ModeFilter = TransportMode | 'ALL';
                   type="text"
                   [(ngModel)]="form.destinationName"
                   (ngModelChange)="onTripDestQuery($event)"
-                  (focus)="onTripDestQuery(form.destinationName)"
+                  (focus)="onTripDestFocus()"
                   name="destinationName"
                   required
                   [placeholder]="i18n.t('trips.destinationPlaceholder')"
                   [matAutocomplete]="tripDestAuto"
                 />
+                <button
+                  *ngIf="form.destinationName"
+                  type="button"
+                  matSuffix
+                  class="input-clear-btn"
+                  [title]="i18n.t('routes.clearField')"
+                  [attr.aria-label]="i18n.t('routes.clearField')"
+                  (mousedown)="$event.preventDefault()"
+                  (click)="form.destinationName = ''; tripDestSuggestions = limaPlaces.baseCatalog.slice(0, 10)"
+                >
+                  <app-icon name="close" [size]="14"></app-icon>
+                </button>
                 <mat-autocomplete
                   #tripDestAuto="matAutocomplete"
                   class="eco-place-autocomplete"
@@ -128,7 +155,10 @@ type ModeFilter = TransportMode | 'ALL';
                       <span class="eco-place-pin dest"><app-icon name="flag" [size]="14"></app-icon></span>
                       <div class="eco-place-copy">
                         <strong>{{ loc.name }}</strong>
-                        <small>{{ loc.district }} · {{ loc.tag }}</small>
+                        <small>
+                          {{ loc.district }} · {{ loc.tag }}
+                          <span class="live-osm-badge" *ngIf="loc.isLiveOsm">{{ i18n.t('routes.liveMapTag') }}</span>
+                        </small>
                       </div>
                     </div>
                   </mat-option>
@@ -355,12 +385,20 @@ export class TripsComponent implements OnInit {
     private api: ApiService,
     private auth: AuthService,
     public i18n: I18nService,
-    private limaPlaces: LimaPlacesService,
+    public limaPlaces: LimaPlacesService,
     private dialog: MatDialog,
     @Optional() private route?: ActivatedRoute
   ) {
-    this.tripOriginSuggestions = this.limaPlaces.baseCatalog.slice(0, 8);
-    this.tripDestSuggestions = this.limaPlaces.baseCatalog.slice(0, 8);
+    this.tripOriginSuggestions = this.limaPlaces.baseCatalog.slice(0, 10);
+    this.tripDestSuggestions = this.limaPlaces.baseCatalog.slice(0, 10);
+  }
+
+  onTripOriginFocus(): void {
+    this.tripOriginSuggestions = this.limaPlaces.baseCatalog.slice(0, 10);
+  }
+
+  onTripDestFocus(): void {
+    this.tripDestSuggestions = this.limaPlaces.baseCatalog.slice(0, 10);
   }
 
   onTripOriginQuery(query: string): void {
