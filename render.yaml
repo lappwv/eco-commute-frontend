@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: eco-commute-frontend
+    runtime: static
+    buildCommand: npm install --prefix frontend-angular --no-audit --no-fund && npm run build
+    staticPublishPath: ./dist
