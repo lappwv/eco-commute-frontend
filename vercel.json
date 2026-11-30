@@ -11,6 +11,18 @@
   ],
   "rewrites": [
     {
+      "source": "/eco-commute",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/eco-commute/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/eco-commute/app/(.*)",
+      "destination": "/app/index.html"
+    },
+    {
       "source": "/app/(.*)",
       "destination": "/app/index.html"
     }

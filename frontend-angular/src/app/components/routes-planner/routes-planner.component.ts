@@ -319,6 +319,11 @@ interface LimaPreset {
 
           <p class="route-card-summary">{{ translateRouteSummary(opt) }}</p>
 
+          <div class="ai-provider-badge" *ngIf="opt.aiInsight?.advisor as advisor" [class.ai-provider-badge--fallback]="advisor === 'Heuristic fallback'">
+            <span class="ai-provider-mark" aria-hidden="true">✦</span>
+            <span>{{ advisor === 'Gemini' ? 'Generado por Gemini' : advisor === 'OpenAI' ? 'Generado por OpenAI' : 'Recomendación automática' }}</span>
+          </div>
+
           <ul class="route-card-metrics">
             <li>
               <app-icon name="route" [size]="16"></app-icon>

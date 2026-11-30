@@ -7055,6 +7055,24 @@ app-routes-planner .preset-chips-centered-wrapper {
   color: var(--text-muted);
 }
 
+.ai-provider-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    width: fit-content;
+    margin: .2rem 0 .85rem;
+    padding: .32rem .62rem;
+    border: 1px solid #c7b8ff;
+    border-radius: 999px;
+    background: linear-gradient(100deg, #f0eaff, #e7f0ff);
+    color: #5536a8;
+    font-size: .76rem;
+    font-weight: 700;
+}
+
+.ai-provider-mark { color: #4285f4; font-size: 1rem; }
+.ai-provider-badge--fallback { border-color: #cbd5e1; background: #f1f5f9; color: #64748b; }
+
 .route-card-metrics {
   list-style: none;
   margin: 0;
