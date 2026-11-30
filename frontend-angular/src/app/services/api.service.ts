@@ -474,7 +474,10 @@ export class ApiService {
   planRoutes(req: RoutePlanRequest): Observable<RoutePlanResponse> {
     const fallback = this.buildFallbackRoutePlan(req);
     return this.afterSession(() => this.http.post<RoutePlanResponse>(`${this.base}/api/v1/routes/plan`, req).pipe(
-      timeout(2500),
+      // Render puede tardar en despertar después de estar inactivo; esperar
+      // permite recibir la recomendación real del backend/Gemini en vez de
+      // caer prematuramente al plan local de demostración.
+      timeout(15000),
       tap(() => this.backendOnlineSubject.next(true)),
       map(res => ({
         ...res,
