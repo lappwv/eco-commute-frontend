@@ -82,7 +82,7 @@ export interface AiInsight {
   healthBenefitSummary: string;
   treesEquivalentFraction: number;
   ecoReasoning: string;
-  advisor: 'Gemini' | 'OpenAI' | 'Heuristic fallback' | string;
+  advisor?: 'Gemini' | 'OpenAI' | 'Heuristic fallback' | string;
 }
 
 export interface RouteOption {
