@@ -14,3 +14,12 @@ cpSync(resolve(root, 'landing'), distDir, { recursive: true });
 cpSync(resolve(appDir, 'dist', 'frontend-angular', 'browser'), resolve(distDir, 'app'), {
   recursive: true,
 });
+
+// Keep the GitHub Pages-style base path available on Vercel as well.
+// This makes /eco-commute/ work even when a platform does not apply rewrites.
+const projectBaseDir = resolve(distDir, 'eco-commute');
+mkdirSync(resolve(projectBaseDir, 'app'), { recursive: true });
+cpSync(resolve(root, 'landing'), projectBaseDir, { recursive: true });
+cpSync(resolve(appDir, 'dist', 'frontend-angular', 'browser'), resolve(projectBaseDir, 'app'), {
+  recursive: true,
+});
