@@ -669,10 +669,15 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
         selectedProfile: this.selectedProfile,
         enableAiOptimization: this.enableAiOptimization
       })
-      .subscribe(res => {
-        this.planResult = res;
-        this.loading = false;
-        this.drawRoutesOnMap(res);
+      .subscribe({
+        next: res => {
+          this.planResult = res;
+          this.loading = false;
+          this.drawRoutesOnMap(res);
+        },
+        error: () => {
+          this.loading = false;
+        }
       });
   }
 
@@ -894,10 +899,11 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
     drawPoly(res.standardProfileRoute?.pathCoordinates, '#2563eb', 4);
     drawPoly(res.aiGreenCorridorRoute?.pathCoordinates, '#15803D', 6);
 
-    const pts = res.aiGreenCorridorRoute?.pathCoordinates;
-    if (pts?.length >= 2) {
-      const startPt = pts[0];
-      const endPt = pts[pts.length - 1];
+    // Los marcadores van en el origen y destino pedidos, aunque no haya trazado
+    // real: nunca se dibuja una linea recta como sustituto.
+    {
+      const startPt = [this.originLat, this.originLng];
+      const endPt = [this.destLat, this.destLng];
 
       const originIcon = this.L.divIcon({
         className: 'eco-map-pin-wrap',
@@ -947,10 +953,13 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
 
     this.startRider(res.aiGreenCorridorRoute?.pathCoordinates);
 
-    if (res.aiGreenCorridorRoute?.pathCoordinates?.length) {
-      const bounds = this.L.latLngBounds(res.aiGreenCorridorRoute.pathCoordinates);
-      this.map.fitBounds(bounds, { padding: [36, 36] });
-    }
+    const boundsPts = [
+      [this.originLat, this.originLng],
+      [this.destLat, this.destLng],
+      ...(res.aiGreenCorridorRoute?.pathCoordinates ?? []),
+      ...(res.standardProfileRoute?.pathCoordinates ?? [])
+    ];
+    this.map.fitBounds(this.L.latLngBounds(boundsPts), { padding: [36, 36] });
   }
 }
 
