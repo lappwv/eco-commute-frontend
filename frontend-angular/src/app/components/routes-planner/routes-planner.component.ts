@@ -10,6 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ApiService } from '../../services/api.service';
 import { I18nService } from '../../services/i18n.service';
+import { FormCheck } from '../../services/form-check';
 import { LimaPlaceSuggestion, LimaPlacesService } from '../../services/lima-places.service';
 import { RouteOption, RoutePlanResponse, TransportMode } from '../../models/api.models';
 import { EcoIconComponent } from '../icon/eco-icon.component';
@@ -604,6 +605,16 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
 
   calculateRoutes(fromPreset = false): void {
     if (!fromPreset) {
+      const check = new FormCheck(this.i18n)
+        .rule(!!this.originName?.trim() && !!this.destName?.trim(), 'val.pickPlace')
+        .number(this.originLat, 'routes.latOrigin', { min: -90, max: 90 })
+        .number(this.originLng, 'routes.lngOrigin', { min: -180, max: 180 })
+        .number(this.destLat, 'routes.latDest', { min: -90, max: 90 })
+        .number(this.destLng, 'routes.lngDest', { min: -180, max: 180 });
+      if (check.error) {
+        this.api.showErrorPopup(check.error);
+        return;
+      }
       if (this.originName !== this.lastResolvedOrigin) {
         const o = this.limaPlaces.resolveBestCoordinates(this.originName, this.originSuggestions, this.originLat, this.originLng);
         this.originLat = o.lat;
