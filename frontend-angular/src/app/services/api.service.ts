@@ -303,6 +303,8 @@ export class ApiService {
     }
   ];
 
+  private lastPopup = { message: '', at: 0 };
+
   constructor(
     private http: HttpClient,
     private auth: AuthService,
@@ -344,14 +346,44 @@ export class ApiService {
 
   /** Texto para mostrar en un MatSnackBar a partir de un error propagado por este servicio. */
   describeError(err: unknown): string {
-    const e = err as { status?: number; error?: { message?: unknown } } | null;
+    const e = err as { status?: number; error?: { message?: unknown; details?: unknown } } | null;
     const backendMsg = typeof e?.error?.message === 'string' ? e.error.message : '';
+    const details = e?.error?.details && typeof e.error.details === 'object'
+      ? Object.values(e.error.details as Record<string, unknown>).filter((d): d is string => typeof d === 'string' && !!d)
+      : [];
     const status = e?.status ?? 0;
     if (status === 0) return backendMsg || this.i18n.t('api.serverUnavailable');
+    if (status >= 500) return this.i18n.t('api.serverError');
     if (status === 401) return this.i18n.t('api.unauthorized');
+    if (details.length) return details.join('. ');
+    if (backendMsg) return backendMsg;
     if (status === 403) return this.i18n.t('api.forbidden');
     if (status === 404) return this.i18n.t('api.notFound');
-    return backendMsg || this.i18n.tn('api.requestFailed', { status });
+    if (status === 409) return this.i18n.t('api.conflict');
+    if (status === 429) return this.i18n.t('api.tooManyRequests');
+    return this.i18n.tn('api.requestFailed', { status });
+  }
+
+  /** Muestra un popup de error (evita repetir el mismo mensaje en ráfaga). */
+  showErrorPopup(message: string): void {
+    const now = Date.now();
+    if (message === this.lastPopup.message && now - this.lastPopup.at < 8000) return;
+    this.lastPopup = { message, at: now };
+    this.snackBar.open(message, this.i18n.t('api.close'), { duration: 6000, panelClass: 'snackbar-error' });
+  }
+
+  /**
+   * Lecturas: si el backend falla se sigue mostrando la información de respaldo,
+   * pero ahora se avisa con un popup en vez de ocultar el error.
+   */
+  private fallbackOn<T>(err: unknown, fallback: T, offlineKey = 'api.showingSampleData'): Observable<T> {
+    const status = (err as { status?: number } | null)?.status ?? 0;
+    if (isOfflineError(err) || status >= 500 || (status === 401 && this.auth.isDemoSession)) {
+      this.showErrorPopup(this.i18n.t(offlineKey));
+    } else {
+      this.showErrorPopup(this.describeError(err));
+    }
+    return of(fallback);
   }
 
   private stripEmoji(text: string): string {
@@ -494,7 +526,7 @@ export class ApiService {
           title: this.stripEmoji(res.aiGreenCorridorRoute.title)
         }
       })),
-      catchError(() => of(fallback))
+      catchError(err => this.fallbackOn(err, fallback, 'api.routeEstimated'))
     )).pipe(startWith(fallback));
   }
 
@@ -522,7 +554,7 @@ export class ApiService {
           this.localTrips = res.content;
         }
       }),
-      catchError(() => of(this.buildFallbackTripsPage(page, size)))
+      catchError(err => this.fallbackOn(err, this.buildFallbackTripsPage(page, size)))
     )).pipe(startWith(fallback));
   }
 
@@ -699,7 +731,7 @@ export class ApiService {
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
       map(res => (res && res.weeklyTrend?.length ? res : fallback)),
-      catchError(() => of(fallback))
+      catchError(err => this.fallbackOn(err, fallback))
     )).pipe(startWith(fallback));
   }
 
@@ -708,7 +740,7 @@ export class ApiService {
     return this.afterSession(() => this.http.get<CommunityImpact>(`${this.base}/api/v1/dashboard/community-impact`).pipe(
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
-      catchError(() => of(fallback))
+      catchError(err => this.fallbackOn(err, fallback))
     )).pipe(startWith(fallback));
   }
 
@@ -717,7 +749,7 @@ export class ApiService {
     return this.afterSession(() => this.http.get<AiRecommendation>(`${this.base}/api/v1/dashboard/recommendations`).pipe(
       timeout(12000),
       tap(() => this.backendOnlineSubject.next(true)),
-      catchError(() => of(fallback))
+      catchError(err => this.fallbackOn(err, fallback))
     )).pipe(startWith(fallback));
   }
 
@@ -742,7 +774,7 @@ export class ApiService {
     return this.afterSession(() => this.http.get<GamificationStats>(`${this.base}/api/v1/gamification/stats`).pipe(
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
-      catchError(() => of(this.buildFallbackGamificationStats()))
+      catchError(err => this.fallbackOn(err, this.buildFallbackGamificationStats()))
     )).pipe(startWith(fallback));
   }
 
@@ -763,7 +795,7 @@ export class ApiService {
     return this.afterSession(() => this.http.get<GamificationMilestones>(`${this.base}/api/v1/gamification/milestones`).pipe(
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
-      catchError(() => of(this.buildFallbackMilestones()))
+      catchError(err => this.fallbackOn(err, this.buildFallbackMilestones()))
     )).pipe(startWith(fallback));
   }
 
@@ -774,14 +806,14 @@ export class ApiService {
     return this.afterSession(() => this.http.get<DashboardBadge[]>(`${this.base}/api/v1/gamification/badges`).pipe(
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
-      catchError(() => of(fallback))
+      catchError(err => this.fallbackOn(err, fallback))
     )).pipe(startWith(fallback));
   }
 
   getBadgeCatalog(): Observable<BadgeCatalogItem[]> {
     return this.afterSession(() => this.http.get<BadgeCatalogItem[]>(`${this.base}/api/v1/gamification/badges/catalog`).pipe(
       timeout(2500),
-      catchError(() => of(this.localBadges))
+      catchError(err => this.fallbackOn(err, this.localBadges))
     )).pipe(startWith(this.localBadges));
   }
 
@@ -900,7 +932,7 @@ export class ApiService {
         }
         return cleaned;
       }),
-      catchError(() => of(fallback))
+      catchError(err => this.fallbackOn(err, fallback))
     )).pipe(startWith(fallback));
   }
 
@@ -913,7 +945,7 @@ export class ApiService {
     return this.afterSession(() => this.http.get<DistrictsSummary>(`${this.base}/api/v1/leaderboard/districts/summary`).pipe(
       timeout(2500),
       tap(() => this.backendOnlineSubject.next(true)),
-      catchError(() => of(fallback))
+      catchError(err => this.fallbackOn(err, fallback))
     )).pipe(startWith(fallback));
   }
 
@@ -926,7 +958,7 @@ export class ApiService {
         this.backendOnlineSubject.next(true);
         if (list?.length) this.localRewards = list;
       }),
-      catchError(() => of(this.localRewards.filter(r => r.active)))
+      catchError(err => this.fallbackOn(err, this.localRewards.filter(r => r.active)))
     )).pipe(startWith(fallback));
   }
 
@@ -973,7 +1005,7 @@ export class ApiService {
         this.backendOnlineSubject.next(true);
         if (list) this.localRedemptions = list;
       }),
-      catchError(() => of([...this.localRedemptions]))
+      catchError(err => this.fallbackOn(err, [...this.localRedemptions]))
     )).pipe(startWith(fallback));
   }
 
@@ -990,7 +1022,7 @@ export class ApiService {
         this.backendOnlineSubject.next(true);
         if (list?.length) this.localChallenges = list;
       }),
-      catchError(() => of(this.localChallenges.filter(c => c.active)))
+      catchError(err => this.fallbackOn(err, this.localChallenges.filter(c => c.active)))
     )).pipe(startWith(fallback));
   }
 
@@ -1003,7 +1035,7 @@ export class ApiService {
         this.backendOnlineSubject.next(true);
         if (list) this.localRewards = list;
       }),
-      catchError(() => of([...this.localRewards]))
+      catchError(err => this.fallbackOn(err, [...this.localRewards]))
     )).pipe(startWith(fallback));
   }
 
@@ -1065,7 +1097,7 @@ export class ApiService {
         this.backendOnlineSubject.next(true);
         if (list) this.localChallenges = list;
       }),
-      catchError(() => of([...this.localChallenges]))
+      catchError(err => this.fallbackOn(err, [...this.localChallenges]))
     )).pipe(startWith(fallback));
   }
 

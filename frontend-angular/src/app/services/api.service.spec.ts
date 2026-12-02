@@ -176,4 +176,26 @@ describe('ApiService', () => {
     httpMock.expectOne(r => r.url.endsWith('/api/v1/dashboard/summary')).flush({});
     expect(emitted.length).toBe(2);
   });
+
+  it('describeError muestra el detalle por campo que manda el backend', () => {
+    const err = {
+      status: 400,
+      error: { message: 'La solicitud contiene campos invalidos', details: { distanceKm: 'La distancia debe ser mayor a cero' } }
+    };
+    expect(service.describeError(err)).toBe('La distancia debe ser mayor a cero');
+  });
+
+  it('describeError usa el mensaje del backend en 409 y 429', () => {
+    expect(service.describeError({ status: 409, error: { message: 'Ya existe una recompensa con ese codigo' } }))
+      .toBe('Ya existe una recompensa con ese codigo');
+    expect(service.describeError({ status: 429, error: {} })).toContain('intentos');
+    expect(service.describeError({ status: 500, error: { message: 'NullPointerException' } })).not.toContain('NullPointer');
+  });
+
+  it('showErrorPopup abre un popup y no repite el mismo mensaje en rafaga', () => {
+    service.showErrorPopup('Error de prueba');
+    service.showErrorPopup('Error de prueba');
+    expect(snackBar.open).toHaveBeenCalledTimes(1);
+    expect(snackBar.open.calls.mostRecent().args[2]).toEqual(jasmine.objectContaining({ panelClass: 'snackbar-error' }));
+  });
 });
