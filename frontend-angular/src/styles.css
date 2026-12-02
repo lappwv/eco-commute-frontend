@@ -7048,6 +7048,13 @@ app-routes-planner .preset-chips-centered-wrapper {
   background: var(--card-accent-soft);
 }
 
+.route-card-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
 .route-card-summary {
   margin: 0;
   font-size: 0.88rem;
@@ -7056,22 +7063,36 @@ app-routes-planner .preset-chips-centered-wrapper {
 }
 
 .ai-provider-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: .4rem;
-    width: fit-content;
-    margin: .2rem 0 .85rem;
-    padding: .32rem .62rem;
-    border: 1px solid #c7b8ff;
-    border-radius: 999px;
-    background: linear-gradient(100deg, #f0eaff, #e7f0ff);
-    color: #5536a8;
-    font-size: .76rem;
-    font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.4rem;
+  width: fit-content;
+  height: auto;
+  margin: 0;
+  padding: 0.28rem 0.68rem;
+  border: 1px solid #c7b8ff;
+  border-radius: 999px;
+  background: linear-gradient(100deg, #f0eaff, #e7f0ff);
+  color: #5536a8;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
-.ai-provider-mark { color: #4285f4; font-size: 1rem; }
+.ai-provider-mark { color: #4285f4; font-size: 0.95rem; line-height: 1; }
 .ai-provider-badge--fallback { border-color: #cbd5e1; background: #f1f5f9; color: #64748b; }
+[data-theme="dark"] .ai-provider-badge {
+  border-color: rgba(167, 139, 250, 0.45);
+  background: linear-gradient(100deg, rgba(109, 40, 217, 0.22), rgba(59, 130, 246, 0.18));
+  color: #ddd6fe;
+}
+[data-theme="dark"] .ai-provider-badge--fallback {
+  border-color: rgba(148, 163, 184, 0.35);
+  background: rgba(148, 163, 184, 0.12);
+  color: #cbd5e1;
+}
 
 .route-card-metrics {
   list-style: none;
