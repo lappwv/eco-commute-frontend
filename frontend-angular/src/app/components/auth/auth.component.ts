@@ -67,7 +67,7 @@ import { I18nService } from '../../services/i18n.service';
               <form (ngSubmit)="onRegister()" class="eco-form mat-tab-form">
                 <mat-form-field appearance="outline" class="full-width">
                   <mat-label>{{ i18n.t('auth.fullName') }}</mat-label>
-                  <input matInput type="text" [(ngModel)]="regName" name="regName" required [placeholder]="i18n.t('auth.namePlaceholder')" />
+                  <input matInput type="text" [(ngModel)]="regName" name="regName" required maxlength="120" [placeholder]="i18n.t('auth.namePlaceholder')" />
                 </mat-form-field>
                 <mat-form-field appearance="outline" class="full-width">
                   <mat-label>{{ i18n.t('auth.email') }}</mat-label>
@@ -75,7 +75,7 @@ import { I18nService } from '../../services/i18n.service';
                 </mat-form-field>
                 <mat-form-field appearance="outline" class="full-width">
                   <mat-label>{{ i18n.t('auth.password') }}</mat-label>
-                  <input matInput type="password" [(ngModel)]="regPassword" name="regPassword" required />
+                  <input matInput type="password" [(ngModel)]="regPassword" name="regPassword" required maxlength="72" />
                 </mat-form-field>
                 <div class="form-row-2">
                   <div class="form-group checkbox-align">
@@ -86,7 +86,7 @@ import { I18nService } from '../../services/i18n.service';
                   </div>
                   <mat-form-field appearance="outline">
                     <mat-label>{{ i18n.t('auth.walkMax') }}</mat-label>
-                    <input matInput type="number" [(ngModel)]="regWalkMin" name="regWalkMin" min="5" max="180" />
+                    <input matInput type="number" [(ngModel)]="regWalkMin" name="regWalkMin" min="5" max="120" step="1" />
                   </mat-form-field>
                 </div>
                 <div class="form-group">
@@ -95,7 +95,7 @@ import { I18nService } from '../../services/i18n.service';
                     <span>{{ i18n.t('auth.acceptPre') }} <a routerLink="/terms" target="_blank">{{ i18n.t('auth.termsLink') }}</a></span>
                   </label>
                 </div>
-                <button mat-flat-button color="primary" type="submit" class="full-width" [disabled]="!regAcceptTerms">
+                <button mat-flat-button color="primary" type="submit" class="full-width">
                   <app-icon name="plus" [size]="16"></app-icon>
                   <span>{{ i18n.t('auth.register') }}</span>
                 </button>
@@ -123,10 +123,6 @@ import { I18nService } from '../../services/i18n.service';
             <span>{{ feedbackMsg }}</span>
           </div>
 
-          <div class="toast-error" *ngIf="errorMsg" role="alert">
-            <app-icon name="close" [size]="17"></app-icon>
-            <span>{{ errorMsg }}</span>
-          </div>
         </mat-card>
 
         <!-- Right Card: Active Profile Summary & Optional Server Settings -->
@@ -222,11 +218,20 @@ export class AuthComponent implements OnInit {
       this.profile = null;
       return;
     }
-    this.auth.getMyProfile().subscribe(res => (this.profile = res));
+    this.auth.getMyProfile().subscribe({
+      next: res => (this.profile = res),
+      error: () => this.api.showErrorPopup(this.i18n.t('auth.errProfileLoad'))
+    });
   }
 
   private isValidEmail(email: string): boolean {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((email || '').trim());
+    return /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test((email || '').trim());
+  }
+
+  /** Muestra el error en un popup y lo deja también en errorMsg (lectores de pantalla y pruebas). */
+  private fail(message: string): void {
+    this.errorMsg = message;
+    this.api.showErrorPopup(message);
   }
 
   private isValidPassword(pass: string): boolean {
@@ -237,11 +242,11 @@ export class AuthComponent implements OnInit {
     this.errorMsg = '';
     this.feedbackMsg = '';
     if (!this.isValidEmail(this.loginEmail)) {
-      this.errorMsg = this.i18n.t('auth.errInvalidEmail');
+      this.fail(this.i18n.t('auth.errInvalidEmail'));
       return;
     }
-    if (!this.isValidPassword(this.loginPassword)) {
-      this.errorMsg = this.i18n.t('auth.errInvalidPassword');
+    if (!this.loginPassword) {
+      this.fail(this.i18n.t('auth.errPasswordRequired'));
       return;
     }
     this.auth.login({ email: this.loginEmail.trim(), password: this.loginPassword }).subscribe({
@@ -251,7 +256,7 @@ export class AuthComponent implements OnInit {
         setTimeout(() => this.router.navigate(['/dashboard']), 700);
       },
       error: err => {
-        this.errorMsg = this.authErrorMessage(err, 'auth.errCredentials');
+        this.fail(this.authErrorMessage(err, 'auth.errCredentials'));
       }
     });
   }
@@ -259,19 +264,19 @@ export class AuthComponent implements OnInit {
   onRegister(): void {
     this.errorMsg = '';
     this.feedbackMsg = '';
-    if (!this.regAcceptTerms) {
-      return;
-    }
-    if ((this.regName || '').trim().length < 2) {
-      this.errorMsg = this.i18n.t('auth.errNameRequired');
-      return;
-    }
-    if (!this.isValidEmail(this.regEmail)) {
-      this.errorMsg = this.i18n.t('auth.errInvalidEmail');
-      return;
-    }
-    if (!this.isValidPassword(this.regPassword)) {
-      this.errorMsg = this.i18n.t('auth.errInvalidPassword');
+    const name = (this.regName || '').trim();
+    const walk = Number(this.regWalkMin);
+    const error =
+      name.length < 2 ? 'auth.errNameRequired'
+      : name.length > 120 ? 'auth.errNameTooLong'
+      : !this.isValidEmail(this.regEmail) ? 'auth.errInvalidEmail'
+      : !this.isValidPassword(this.regPassword) ? 'auth.errInvalidPassword'
+      : this.regPassword.length > 72 ? 'auth.errPasswordTooLong'
+      : !Number.isInteger(walk) || walk < 5 || walk > 120 ? 'auth.errWalkRange'
+      : !this.regAcceptTerms ? 'auth.errAcceptTerms'
+      : null;
+    if (error) {
+      this.fail(this.i18n.t(error));
       return;
     }
     this.auth
@@ -289,15 +294,20 @@ export class AuthComponent implements OnInit {
           setTimeout(() => this.router.navigate(['/dashboard']), 700);
         },
         error: err => {
-          this.errorMsg = this.authErrorMessage(err, 'auth.errRegister');
+          this.fail(this.authErrorMessage(err, 'auth.errRegister'));
         }
       });
   }
 
+  /** Mensaje para cada respuesta del backend en login y registro. */
   private authErrorMessage(err: { status?: number; error?: { message?: string } } | null, fallbackKey: string): string {
     const status = err?.status ?? 0;
     if (status === 0 || status >= 500) return this.i18n.t('auth.errServerUnavailable');
+    if (status === 401) return this.i18n.t('auth.errCredentials');
+    if (status === 403) return this.i18n.t('auth.errSuspended');
     if (status === 409) return this.i18n.t('auth.errEmailTaken');
+    if (status === 429) return this.i18n.t('auth.errTooManyAttempts');
+    if (status === 400) return this.api.describeError(err) || this.i18n.t(fallbackKey);
     return this.i18n.t(fallbackKey);
   }
 
@@ -323,7 +333,11 @@ export class AuthComponent implements OnInit {
   setServer(url: string): void {
     this.customServerUrl = url;
     this.auth.setApiBase(url);
-    this.api.checkHealth().subscribe(() => {
+    this.api.checkHealth().subscribe(res => {
+      if (res?.status === 'RESILIENT_FALLBACK') {
+        this.fail(this.i18n.t('auth.errServerUnreachable'));
+        return;
+      }
       this.feedbackMsg = this.i18n.tn('auth.serverUpdated', { url });
       this.refreshProfile();
     });
