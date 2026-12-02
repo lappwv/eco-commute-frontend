@@ -11,6 +11,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { ApiService } from '../../services/api.service';
 import { I18nService } from '../../services/i18n.service';
+import { FormCheck } from '../../services/form-check';
 import { ChallengeItem, ChallengeRequest, RewardItem, RewardRequest } from '../../models/api.models';
 import { EcoIconComponent } from '../icon/eco-icon.component';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
@@ -80,7 +81,7 @@ import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.compone
               </mat-form-field>
               <mat-form-field appearance="outline">
                 <mat-label>{{ i18n.t('admin.pointsCost') }}</mat-label>
-                <input matInput type="number" min="10" [(ngModel)]="rewardForm.pointsCost" name="rPoints" required />
+                <input matInput type="number" min="0" step="1" [(ngModel)]="rewardForm.pointsCost" name="rPoints" required />
               </mat-form-field>
             </div>
 
@@ -321,6 +322,15 @@ export class AdminComponent implements OnInit {
   }
 
   saveReward(): void {
+    const check = new FormCheck(this.i18n)
+      .text(this.rewardForm.code, 'admin.couponCode', { max: 80 })
+      .text(this.rewardForm.title, 'admin.rewardName', { max: 120 })
+      .number(this.rewardForm.pointsCost, 'admin.pointsCost', { nonNegative: true, integer: true })
+      .text(this.rewardForm.description, 'admin.rewardDesc', { max: 255 });
+    if (check.error) {
+      this.api.showErrorPopup(check.error);
+      return;
+    }
     if (this.editingRewardId) {
       this.api.updateAdminReward(this.editingRewardId, this.rewardForm).subscribe({
         next: res => {
@@ -378,6 +388,19 @@ export class AdminComponent implements OnInit {
   }
 
   saveChallenge(): void {
+    const f = this.challengeForm;
+    const check = new FormCheck(this.i18n)
+      .text(f.title, 'admin.challengeTitle', { max: 120 })
+      .number(f.goalValue, 'admin.goalValue', { positive: true })
+      .text(f.goalUnit, 'admin.goalUnit', { max: 32 })
+      .text(f.periodStart, 'admin.startDate')
+      .text(f.periodEnd, 'admin.endDate')
+      .rule(!f.periodStart || !f.periodEnd || f.periodEnd >= f.periodStart, 'val.dateOrder')
+      .text(f.description, 'admin.challengeDesc', { max: 255 });
+    if (check.error) {
+      this.api.showErrorPopup(check.error);
+      return;
+    }
     if (this.editingChallengeId) {
       this.api.updateAdminChallenge(this.editingChallengeId, this.challengeForm).subscribe({
         next: res => {

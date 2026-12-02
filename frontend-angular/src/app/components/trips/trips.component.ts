@@ -13,6 +13,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
 import { I18nService } from '../../services/i18n.service';
+import { FormCheck } from '../../services/form-check';
 import { LimaPlaceSuggestion, LimaPlacesService } from '../../services/lima-places.service';
 import { TransportMode, TripRequest, TripResponse } from '../../models/api.models';
 import { EcoIconComponent } from '../icon/eco-icon.component';
@@ -551,6 +552,16 @@ export class TripsComponent implements OnInit {
   }
 
   saveTrip(): void {
+    const check = new FormCheck(this.i18n)
+      .rule(!!this.form.transportMode, 'trips.errModeRequired')
+      .text(this.form.originName, 'trips.origin', { max: 150 })
+      .text(this.form.destinationName, 'trips.destination', { max: 150 })
+      .number(this.form.distanceKm, 'trips.distanceKm', { positive: true })
+      .number(this.form.durationMinutes, 'trips.durationMin', { positive: true, integer: true });
+    if (check.error) {
+      this.api.showErrorPopup(check.error);
+      return;
+    }
     if (this.editingTripId) {
       const id = this.editingTripId;
       this.api.updateTrip(id, this.form).subscribe({
