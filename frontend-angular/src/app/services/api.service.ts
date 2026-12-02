@@ -715,7 +715,7 @@ export class ApiService {
   getRecommendations(): Observable<AiRecommendation> {
     const fallback = this.buildFallbackRecommendation();
     return this.afterSession(() => this.http.get<AiRecommendation>(`${this.base}/api/v1/dashboard/recommendations`).pipe(
-      timeout(2500),
+      timeout(12000),
       tap(() => this.backendOnlineSubject.next(true)),
       catchError(() => of(fallback))
     )).pipe(startWith(fallback));
