@@ -718,7 +718,20 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
   translateRouteSummary(opt: RouteOption): string {
     if (opt.id === 'route-baseline-car') return this.i18n.t('routes.result.carSummary');
     if (opt.id === 'route-standard-direct') return this.i18n.t('routes.result.directSummary');
-    if (opt.id === 'route-ai-green-corridor') return this.i18n.t('routes.result.greenSummary');
+    if (opt.id === 'route-ai-green-corridor') {
+      const advisor = opt.aiInsight?.advisor;
+      const reasoning = opt.aiInsight?.ecoReasoning?.trim();
+      if (reasoning && (advisor === 'Gemini' || advisor === 'OpenAI')) {
+        return reasoning
+          .replace(/\*\*(.*?)\*\*/g, '$1')
+          .replace(/__(.*?)__/g, '$1')
+          .replace(/^#+\s*/gm, '')
+          .replace(/\n{2,}/g, ' ')
+          .replace(/\n/g, ' ')
+          .trim();
+      }
+      return this.i18n.t('routes.result.greenSummary');
+    }
     return opt.summary;
   }
 
