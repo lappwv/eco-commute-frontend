@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -131,7 +132,14 @@ export class GamificationComponent implements OnInit {
 
   constructor(private api: ApiService, public i18n: I18nService) {}
 
+  private destroyRef = inject(DestroyRef);
+
   ngOnInit(): void {
+    this.load();
+    this.api.reload$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
+  }
+
+  load(): void {
     this.api.getGamificationStats().subscribe(res => (this.stats = res));
     this.api.getGamificationMilestones().subscribe(res => (this.milestones = res));
     this.api.getUserBadges().subscribe(res => (this.userBadges = res));

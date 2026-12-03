@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -198,7 +199,14 @@ export class LeaderboardComponent implements OnInit {
     );
   }
 
+  private destroyRef = inject(DestroyRef);
+
   ngOnInit(): void {
+    this.load();
+    this.api.reload$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
+  }
+
+  load(): void {
     this.loadLeaderboard();
     this.api.getDistrictsSummary().subscribe(res => {
       this.districtsSummary = res;

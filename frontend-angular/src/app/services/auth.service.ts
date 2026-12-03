@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, catchError, finalize, of, startWith, switchMap, tap, timeout } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, finalize, of, switchMap, tap, timeout } from 'rxjs';
 import { AuthResponse, LoginRequest, RegisterRequest, UserProfile } from '../models/api.models';
 import { sessionGate } from './session-gate';
 
@@ -9,6 +9,7 @@ export const LOCAL_BACKEND_API = 'http://localhost:8080';
 export const DEMO_TOKEN_PREFIX = 'demo-jwt-token-';
 export const SERVER_UNAVAILABLE_MESSAGE = 'Servidor no disponible, intenta en unos segundos';
 const AUTH_TIMEOUT_MS = 15000;
+const SESSION_EXPIRED_KEY = 'ecocommute_session_expired';
 
 /** True cuando no hubo respuesta HTTP: sin conexion (status 0) o timeout de rxjs. */
 export function isOfflineError(err: unknown): boolean {
@@ -208,10 +209,13 @@ export class AuthService {
 
   getMyProfile(): Observable<UserProfile> {
     const fallback = this.buildFallbackProfile();
+    // Solo la sesion demo sin conexion ve el perfil de ejemplo; una sesion real recibe el error
     return sessionGate.whenReady().pipe(
-      switchMap(() => this.http.get<UserProfile>(`${this.apiBase}/api/v1/users/me`).pipe(timeout(2500))),
-      catchError(() => of(fallback)),
-      startWith(fallback)
+      switchMap(() => this.http.get<UserProfile>(`${this.apiBase}/api/v1/users/me`).pipe(timeout(25000))),
+      catchError(err => {
+        if (this.isDemoSession) return of(fallback);
+        throw err;
+      })
     );
   }
 
@@ -232,6 +236,18 @@ export class AuthService {
     const nextLevel =
       nextPoints < 100 ? 1 : nextPoints < 300 ? 2 : nextPoints < 700 ? 3 : nextPoints < 1500 ? 4 : nextPoints < 3000 ? 5 : 6;
     this.setSession({ ...u, currentPoints: nextPoints, currentLevel: nextLevel });
+  }
+
+  /** Deja una marca para que el login avise "Tu sesion expiro" (se lee una sola vez). */
+  markSessionExpired(): void {
+    if (typeof window !== 'undefined') sessionStorage.setItem(SESSION_EXPIRED_KEY, '1');
+  }
+
+  consumeSessionExpired(): boolean {
+    if (typeof window === 'undefined') return false;
+    const expired = sessionStorage.getItem(SESSION_EXPIRED_KEY) === '1';
+    sessionStorage.removeItem(SESSION_EXPIRED_KEY);
+    return expired;
   }
 
   logout(): void {

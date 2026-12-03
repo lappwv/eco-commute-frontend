@@ -210,6 +210,9 @@ export class AuthComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    if (this.auth.consumeSessionExpired()) {
+      this.fail(this.i18n.t('auth.sessionExpired'));
+    }
     this.refreshProfile();
   }
 

@@ -25,9 +25,16 @@ describe('DashboardComponent', () => {
     httpMock.match(() => true).forEach(req => req.flush(null, { status: 0, statusText: 'cleanup' }));
   });
 
-  it('se crea con un resumen inicial', () => {
+  it('no muestra un resumen de ejemplo mientras carga y usa el del backend al responder', () => {
     expect(component).toBeTruthy();
-    expect(component.summary).toBeTruthy();
+    expect(component.summary).toBeNull();
+    // Cierra el login silencioso del token demo para liberar sessionGate
+    httpMock.match(r => r.url.endsWith('/api/v1/auth/login')).forEach(r => r.error(new ProgressEvent('error')));
+    component.ngOnInit();
+    httpMock
+      .match(r => r.url.endsWith('/api/v1/dashboard/summary'))
+      .forEach(r => r.flush({ fullName: 'Ana', totalTrips: 2, weeklyTrend: [] }));
+    expect(component.summary?.totalTrips).toBe(2);
   });
 
   it('formatMode traduce el codigo de medio de transporte', () => {
