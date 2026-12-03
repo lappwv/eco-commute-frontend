@@ -8,11 +8,12 @@ import { AuthService } from './services/auth.service';
 import { ApiService } from './services/api.service';
 import { I18nService } from './services/i18n.service';
 import { EcoIconComponent } from './components/icon/eco-icon.component';
+import { ServerStatusBannerComponent } from './components/server-status-banner/server-status-banner.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterModule, MatToolbarModule, MatButtonModule, EcoIconComponent],
+  imports: [CommonModule, RouterModule, MatToolbarModule, MatButtonModule, EcoIconComponent, ServerStatusBannerComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
