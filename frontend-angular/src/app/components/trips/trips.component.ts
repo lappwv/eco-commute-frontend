@@ -1,4 +1,5 @@
-import { Component, ElementRef, OnInit, Optional, ViewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, Optional, ViewChild, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -461,7 +462,10 @@ export class TripsComponent implements OnInit {
     this.form.durationMinutes = Math.max(4, Math.round((distKm / speedKmh) * 60));
   }
 
+  private destroyRef = inject(DestroyRef);
+
   ngOnInit(): void {
+    this.api.reload$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadTrips());
     const qp = this.route?.snapshot?.queryParamMap;
     if (qp) {
       const origin = qp.get('origin');

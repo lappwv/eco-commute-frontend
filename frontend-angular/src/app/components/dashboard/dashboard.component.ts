@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -39,7 +40,7 @@ interface QuickCorridorOption {
     MatSelectModule
   ],
   template: `
-    <section class="page-section dashboard-page" *ngIf="summary as s">
+    <section class="page-section dashboard-page" *ngIf="summary as s; else dashLoading">
       <!-- ==================== SECCIÓN 1: HERO PRINCIPAL DE RUTAS ==================== -->
       <div class="dash-fullscreen-stage"><div class="cartoon-hero-banner">
         <div class="cartoon-banner-copy">
@@ -510,6 +511,14 @@ interface QuickCorridorOption {
         </div>
       </div>
     </section>
+    <ng-template #dashLoading>
+      <section class="page-section dashboard-page">
+        <div class="eco-card dash-loading" role="status" aria-live="polite" *ngIf="{ status: serverStatus$ | async } as st">
+          <mat-progress-bar *ngIf="st.status !== 'down'" mode="indeterminate"></mat-progress-bar>
+          <p>{{ st.status === 'down' ? i18n.t('dash.loadFailed') : i18n.t('dash.loading') }}</p>
+        </div>
+      </section>
+    </ng-template>
   `
 })
 export class DashboardComponent implements OnInit {
@@ -517,6 +526,8 @@ export class DashboardComponent implements OnInit {
   community: CommunityImpact | null = null;
   recommendation: AiRecommendation | null = null;
   Math = Math;
+  private destroyRef = inject(DestroyRef);
+  serverStatus$ = inject(ApiService).serverStatus$;
 
   selectedQuickPreset = 0;
   quickCorridors: QuickCorridorOption[] = [
@@ -554,13 +565,14 @@ export class DashboardComponent implements OnInit {
     private api: ApiService,
     public i18n: I18nService,
     private router: Router
-  ) {
-    this.summary = this.api.buildFallbackDashboardSummary();
-    this.community = this.api.buildFallbackCommunityImpact();
-    this.recommendation = this.api.buildFallbackRecommendation();
-  }
+  ) {}
 
   ngOnInit(): void {
+    this.load();
+    this.api.reload$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
+  }
+
+  load(): void {
     this.api.getDashboardSummary().subscribe(res => (this.summary = res));
     this.api.getCommunityImpact().subscribe(res => (this.community = res));
     this.api.getRecommendations().subscribe(res => (this.recommendation = res));

@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -138,7 +139,10 @@ export class RewardsComponent implements OnInit {
     private snackBar: MatSnackBar
   ) {}
 
+  private destroyRef = inject(DestroyRef);
+
   ngOnInit(): void {
+    this.api.reload$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadAll());
     this.loadAll();
   }
 
