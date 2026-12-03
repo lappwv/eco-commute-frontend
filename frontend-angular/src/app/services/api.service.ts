@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
+import { Router } from '@angular/router';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { BehaviorSubject, Observable, catchError, from, map, of, startWith, switchMap, tap, throwError, timeout } from 'rxjs';
+import { BehaviorSubject, EMPTY, Observable, Subject, catchError, finalize, from, map, of, retry, switchMap, tap, throwError, timeout, timer } from 'rxjs';
 import {
   AiRecommendation,
   BadgeCatalogItem,
@@ -62,10 +63,38 @@ const MODE_KCAL_PER_KM: Record<TransportMode, number> = {
   CAR_SOLO: 0
 };
 
+/**
+ * Estado de la conexion con el backend que ve el usuario:
+ * ok = datos reales; waking = una lectura tarda (Render despertando);
+ * down = el servidor no respondio, no hay datos que mostrar; demo = sesion demo sin conexion, datos de ejemplo.
+ */
+export type ServerStatus = 'ok' | 'waking' | 'down' | 'demo';
+
+/** Tiempo maximo por intento de lectura: Render gratis puede tardar ~50 s en despertar. */
+export const READ_TIMEOUT_MS = 25000;
+/** Pausa antes del reintento automatico de una lectura fallida. */
+export const READ_RETRY_DELAY_MS = 2000;
+/** Si una lectura tarda mas que esto se avisa que el servidor esta despertando. */
+export const SLOW_READ_MS = 4000;
+
+/** Sin respuesta, timeout o error 5xx: vale la pena reintentar. */
+export function isRetryableError(err: unknown): boolean {
+  const status = (err as { status?: number } | null)?.status ?? 0;
+  return isOfflineError(err) || status >= 500;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private backendOnlineSubject = new BehaviorSubject<boolean>(false);
   backendOnline$ = this.backendOnlineSubject.asObservable();
+  private serverStatusSubject = new BehaviorSubject<ServerStatus>('ok');
+  /** Estado que muestra el aviso global (componente server-status-banner). */
+  serverStatus$ = this.serverStatusSubject.asObservable();
+  private reloadSubject = new Subject<void>();
+  /** Emite cuando el usuario pulsa Reintentar: cada pantalla vuelve a pedir sus datos. */
+  reload$ = this.reloadSubject.asObservable();
+  private pendingReads = 0;
+  private slowTimer: ReturnType<typeof setTimeout> | null = null;
   private cachedLiveLeaderboard: LeaderboardEntry[] | null = null;
 
   // Resilient local state mirrors DataInitializer.java exact values
@@ -315,7 +344,8 @@ export class ApiService {
     private http: HttpClient,
     private auth: AuthService,
     private i18n: I18nService,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private router: Router
   ) {
     this.checkHealth().subscribe();
   }
@@ -345,6 +375,9 @@ export class ApiService {
       }
       if (isOfflineError(err)) {
         return throwError(() => ({ status: 0, error: { message: this.i18n.t('api.serverUnavailable') } }));
+      }
+      if (this.isRealSession401(err)) {
+        this.expireSession();
       }
       return throwError(() => err);
     };
@@ -378,13 +411,96 @@ export class ApiService {
     this.snackBar.open(message, this.i18n.t('api.close'), { duration: 6000, panelClass: 'snackbar-error' });
   }
 
-  /**
-   * Lecturas: si el backend falla se sigue mostrando la información de respaldo,
-   * pero ahora se avisa con un popup en vez de ocultar el error.
-   */
-  private fallbackOn<T>(err: unknown, fallback: T, offlineKey = 'api.showingSampleData'): Observable<T> {
+  /** El usuario pulsa Reintentar en el aviso: se limpia el estado y cada pantalla vuelve a pedir sus datos. */
+  retryConnection(): void {
+    this.serverStatusSubject.next('ok');
+    this.reloadSubject.next();
+  }
+
+  private setStatus(status: ServerStatus): void {
+    if (this.serverStatusSubject.value !== status) this.serverStatusSubject.next(status);
+  }
+
+  private markOnline(): void {
+    this.backendOnlineSubject.next(true);
+    if (!this.auth.isDemoSession) this.setStatus('ok');
+  }
+
+  /** Cuenta lecturas en curso; si alguna tarda mas de SLOW_READ_MS se avisa que el servidor esta despertando. */
+  private trackRead(delta: 1 | -1): void {
+    this.pendingReads = Math.max(0, this.pendingReads + delta);
+    if (this.pendingReads > 0 && !this.slowTimer) {
+      this.slowTimer = setTimeout(() => {
+        this.slowTimer = null;
+        if (this.pendingReads > 0 && this.serverStatusSubject.value === 'ok') this.setStatus('waking');
+      }, SLOW_READ_MS);
+    }
+    if (this.pendingReads === 0) {
+      if (this.slowTimer) clearTimeout(this.slowTimer);
+      this.slowTimer = null;
+      if (this.serverStatusSubject.value === 'waking') this.setStatus('ok');
+    }
+  }
+
+  /** 401 con una sesion real: el token vencio. Se cierra la sesion y se vuelve al login con aviso. */
+  private expireSession(): void {
+    this.auth.markSessionExpired();
+    this.auth.logout();
+    this.router.navigate(['/login']);
+  }
+
+  private isRealSession401(err: unknown): boolean {
     const status = (err as { status?: number } | null)?.status ?? 0;
-    if (isOfflineError(err) || status >= 500 || (status === 401 && this.auth.isDemoSession)) {
+    return status === 401 && this.auth.isAuthenticated && !this.auth.isDemoSession;
+  }
+
+  /**
+   * Lectura del backend con espera para el arranque en frio de Render: timeout amplio por intento
+   * y un reintento automatico si no hubo respuesta o fue 5xx. Nunca muestra datos de ejemplo
+   * a una sesion real: si falla, el aviso global ofrece Reintentar. Solo la sesion demo sin
+   * conexion recibe los datos locales, y el aviso dice que son de ejemplo.
+   */
+  private readFrom<T>(request: () => Observable<T>, demoData: () => T, opts: { timeoutMs?: number; trackSlow?: boolean } = {}): Observable<T> {
+    const trackSlow = opts.trackSlow ?? true;
+    return this.afterSession(() => {
+      if (trackSlow) this.trackRead(1);
+      return request().pipe(
+        timeout(opts.timeoutMs ?? READ_TIMEOUT_MS),
+        retry({ count: 1, delay: err => (isRetryableError(err) ? timer(READ_RETRY_DELAY_MS) : throwError(() => err)) }),
+        tap(() => this.markOnline()),
+        catchError(err => this.handleReadError(err, demoData)),
+        finalize(() => {
+          if (trackSlow) this.trackRead(-1);
+        })
+      );
+    });
+  }
+
+  private handleReadError<T>(err: unknown, demoData: () => T): Observable<T> {
+    if (this.auth.isDemoSession) {
+      this.setStatus('demo');
+      return of(demoData());
+    }
+    if (this.isRealSession401(err)) {
+      this.expireSession();
+      return EMPTY;
+    }
+    if (isRetryableError(err)) {
+      this.backendOnlineSubject.next(false);
+      this.setStatus('down');
+      return EMPTY;
+    }
+    this.showErrorPopup(this.describeError(err));
+    return EMPTY;
+  }
+
+  /** Plan de rutas: si el backend falla se usan rutas reales de OSRM con metricas estimadas (se avisa). */
+  private fallbackOn<T>(err: unknown, fallback: T, offlineKey: string): Observable<T> {
+    if (this.isRealSession401(err)) {
+      this.expireSession();
+      return EMPTY;
+    }
+    if (isRetryableError(err) || this.auth.isDemoSession) {
       this.showErrorPopup(this.i18n.t(offlineKey));
     } else {
       this.showErrorPopup(this.describeError(err));
@@ -652,18 +768,18 @@ export class ApiService {
   }
 
   getTripsHistory(page = 0, size = 10): Observable<PageResponse<TripResponse>> {
-    const fallback = this.buildFallbackTripsPage(page, size);
     const params = new HttpParams().set('page', page).set('size', size);
-    return this.afterSession(() => this.http.get<PageResponse<TripResponse>>(`${this.base}/api/v1/trips/history`, { params }).pipe(
-      timeout(2500),
-      tap(res => {
-        this.backendOnlineSubject.next(true);
-        if (res?.content?.length) {
-          this.localTrips = res.content;
-        }
-      }),
-      catchError(err => this.fallbackOn(err, this.buildFallbackTripsPage(page, size)))
-    )).pipe(startWith(fallback));
+    return this.readFrom(
+      () => this.http.get<PageResponse<TripResponse>>(`${this.base}/api/v1/trips/history`, { params }).pipe(
+        tap(res => {
+          this.backendOnlineSubject.next(true);
+          if (res?.content?.length) {
+            this.localTrips = res.content;
+          }
+        })
+      ),
+      () => this.buildFallbackTripsPage(page, size)
+    );
   }
 
   private normalizeBackendMode(mode: TransportMode): TransportMode {
@@ -834,31 +950,28 @@ export class ApiService {
   }
 
   getDashboardSummary(): Observable<DashboardSummary> {
-    const fallback = this.buildFallbackDashboardSummary();
-    return this.afterSession(() => this.http.get<DashboardSummary>(`${this.base}/api/v1/dashboard/summary`).pipe(
-      timeout(2500),
-      tap(() => this.backendOnlineSubject.next(true)),
-      map(res => (res && res.weeklyTrend?.length ? res : fallback)),
-      catchError(err => this.fallbackOn(err, fallback))
-    )).pipe(startWith(fallback));
+    // Sin semana registrada se muestra la semana vacia real, nunca la de ejemplo
+    return this.readFrom(
+      () => this.http.get<DashboardSummary>(`${this.base}/api/v1/dashboard/summary`).pipe(
+        map(res => ({ ...res, weeklyTrend: res?.weeklyTrend ?? [] }))
+      ),
+      () => this.buildFallbackDashboardSummary()
+    );
   }
 
   getCommunityImpact(): Observable<CommunityImpact> {
-    const fallback = this.buildFallbackCommunityImpact();
-    return this.afterSession(() => this.http.get<CommunityImpact>(`${this.base}/api/v1/dashboard/community-impact`).pipe(
-      timeout(2500),
-      tap(() => this.backendOnlineSubject.next(true)),
-      catchError(err => this.fallbackOn(err, fallback))
-    )).pipe(startWith(fallback));
+    return this.readFrom(() => this.http.get<CommunityImpact>(`${this.base}/api/v1/dashboard/community-impact`), () =>
+      this.buildFallbackCommunityImpact()
+    );
   }
 
   getRecommendations(): Observable<AiRecommendation> {
-    const fallback = this.buildFallbackRecommendation();
-    return this.afterSession(() => this.http.get<AiRecommendation>(`${this.base}/api/v1/dashboard/recommendations`).pipe(
-      timeout(12000),
-      tap(() => this.backendOnlineSubject.next(true)),
-      catchError(err => this.fallbackOn(err, fallback))
-    )).pipe(startWith(fallback));
+    // Gemini puede tardar varios segundos: no cuenta como servidor despertando
+    return this.readFrom(
+      () => this.http.get<AiRecommendation>(`${this.base}/api/v1/dashboard/recommendations`),
+      () => this.buildFallbackRecommendation(),
+      { trackSlow: false }
+    );
   }
 
   // HU06, HU10, HU11 - Gamificación
@@ -878,12 +991,7 @@ export class ApiService {
   }
 
   getGamificationStats(): Observable<GamificationStats> {
-    const fallback = this.buildFallbackGamificationStats();
-    return this.afterSession(() => this.http.get<GamificationStats>(`${this.base}/api/v1/gamification/stats`).pipe(
-      timeout(2500),
-      tap(() => this.backendOnlineSubject.next(true)),
-      catchError(err => this.fallbackOn(err, this.buildFallbackGamificationStats()))
-    )).pipe(startWith(fallback));
+    return this.readFrom(() => this.http.get<GamificationStats>(`${this.base}/api/v1/gamification/stats`), () => this.buildFallbackGamificationStats());
   }
 
   private buildFallbackMilestones(): GamificationMilestones {
@@ -899,30 +1007,18 @@ export class ApiService {
   }
 
   getGamificationMilestones(): Observable<GamificationMilestones> {
-    const fallback = this.buildFallbackMilestones();
-    return this.afterSession(() => this.http.get<GamificationMilestones>(`${this.base}/api/v1/gamification/milestones`).pipe(
-      timeout(2500),
-      tap(() => this.backendOnlineSubject.next(true)),
-      catchError(err => this.fallbackOn(err, this.buildFallbackMilestones()))
-    )).pipe(startWith(fallback));
+    return this.readFrom(() => this.http.get<GamificationMilestones>(`${this.base}/api/v1/gamification/milestones`), () => this.buildFallbackMilestones());
   }
 
   getUserBadges(): Observable<DashboardBadge[]> {
     const pts = this.localTrips.reduce((acc, t) => acc + t.pointsEarned, 0);
     const co2Kg = this.localTrips.reduce((acc, t) => acc + t.co2SavedGrams, 0) / 1000;
     const fallback = this.computeLocalDashboardBadges(pts, co2Kg, this.localTrips.length);
-    return this.afterSession(() => this.http.get<DashboardBadge[]>(`${this.base}/api/v1/gamification/badges`).pipe(
-      timeout(2500),
-      tap(() => this.backendOnlineSubject.next(true)),
-      catchError(err => this.fallbackOn(err, fallback))
-    )).pipe(startWith(fallback));
+    return this.readFrom(() => this.http.get<DashboardBadge[]>(`${this.base}/api/v1/gamification/badges`), () => fallback);
   }
 
   getBadgeCatalog(): Observable<BadgeCatalogItem[]> {
-    return this.afterSession(() => this.http.get<BadgeCatalogItem[]>(`${this.base}/api/v1/gamification/badges/catalog`).pipe(
-      timeout(2500),
-      catchError(err => this.fallbackOn(err, this.localBadges))
-    )).pipe(startWith(this.localBadges));
+    return this.readFrom(() => this.http.get<BadgeCatalogItem[]>(`${this.base}/api/v1/gamification/badges/catalog`), () => this.localBadges);
   }
 
   private computeLocalDashboardBadges(points: number, co2Kg: number, tripsCount: number): DashboardBadge[] {
@@ -1028,20 +1124,20 @@ export class ApiService {
     if (district && district !== 'ALL') {
       params = params.set('district', district);
     }
-    return this.afterSession(() => this.http.get<LeaderboardEntry[]>(`${this.base}/api/v1/leaderboard`, { params }).pipe(
-      timeout(2500),
-      tap(() => this.backendOnlineSubject.next(true)),
-      map(list => {
-        const cleaned = (list || [])
-          .filter(item => !item.fullName?.toLowerCase().includes('administrador'))
-          .map((item, idx) => ({ ...item, rank: idx + 1 }));
-        if (!district || district === 'ALL') {
-          this.cachedLiveLeaderboard = cleaned;
-        }
-        return cleaned;
-      }),
-      catchError(err => this.fallbackOn(err, fallback))
-    )).pipe(startWith(fallback));
+    return this.readFrom(
+      () => this.http.get<LeaderboardEntry[]>(`${this.base}/api/v1/leaderboard`, { params }).pipe(
+        map(list => {
+          const cleaned = (list || [])
+            .filter(item => !item.fullName?.toLowerCase().includes('administrador'))
+            .map((item, idx) => ({ ...item, rank: idx + 1 }));
+          if (!district || district === 'ALL') {
+            this.cachedLiveLeaderboard = cleaned;
+          }
+          return cleaned;
+        })
+      ),
+      () => fallback
+    );
   }
 
   getDistrictsSummary(): Observable<DistrictsSummary> {
@@ -1050,24 +1146,20 @@ export class ApiService {
       activeDistricts: ['San Isidro', 'Lince', 'Surco', 'Surquillo', 'Barranco', 'Breña'],
       totalRankedUsers: 6
     };
-    return this.afterSession(() => this.http.get<DistrictsSummary>(`${this.base}/api/v1/leaderboard/districts/summary`).pipe(
-      timeout(2500),
-      tap(() => this.backendOnlineSubject.next(true)),
-      catchError(err => this.fallbackOn(err, fallback))
-    )).pipe(startWith(fallback));
+    return this.readFrom(() => this.http.get<DistrictsSummary>(`${this.base}/api/v1/leaderboard/districts/summary`), () => fallback);
   }
 
   // HU12, HU13, HU14 - Recompensas, Canjes y Retos
   getRewards(): Observable<RewardItem[]> {
-    const fallback = this.localRewards.filter(r => r.active);
-    return this.afterSession(() => this.http.get<RewardItem[]>(`${this.base}/api/v1/rewards`).pipe(
-      timeout(2500),
-      tap(list => {
-        this.backendOnlineSubject.next(true);
-        if (list?.length) this.localRewards = list;
-      }),
-      catchError(err => this.fallbackOn(err, this.localRewards.filter(r => r.active)))
-    )).pipe(startWith(fallback));
+    return this.readFrom(
+      () => this.http.get<RewardItem[]>(`${this.base}/api/v1/rewards`).pipe(
+        tap(list => {
+          this.backendOnlineSubject.next(true);
+          if (list?.length) this.localRewards = list;
+        })
+      ),
+      () => this.localRewards.filter(r => r.active)
+    );
   }
 
   redeemReward(rewardId: number): Observable<RedeemResponse> {
@@ -1106,45 +1198,45 @@ export class ApiService {
   }
 
   getRedemptions(): Observable<RedemptionItem[]> {
-    const fallback = [...this.localRedemptions];
-    return this.afterSession(() => this.http.get<RedemptionItem[]>(`${this.base}/api/v1/redemptions`).pipe(
-      timeout(2500),
-      tap(list => {
-        this.backendOnlineSubject.next(true);
-        if (list) this.localRedemptions = list;
-      }),
-      catchError(err => this.fallbackOn(err, [...this.localRedemptions]))
-    )).pipe(startWith(fallback));
+    return this.readFrom(
+      () => this.http.get<RedemptionItem[]>(`${this.base}/api/v1/redemptions`).pipe(
+        tap(list => {
+          this.backendOnlineSubject.next(true);
+          if (list) this.localRedemptions = list;
+        })
+      ),
+      () => [...this.localRedemptions]
+    );
   }
 
   getChallenges(): Observable<ChallengeItem[]> {
-    const fallback = this.localChallenges.filter(c => c.active);
-    return this.afterSession(() => this.http.get<ChallengeItem[]>(`${this.base}/api/v1/challenges`).pipe(
-      timeout(2500),
-      map(list =>
-        (list || []).map(c =>
-          c.periodEnd && c.periodEnd < '2026-11-28' ? { ...c, periodStart: '2026-11-01', periodEnd: '2026-11-30' } : c
-        )
+    return this.readFrom(
+      () => this.http.get<ChallengeItem[]>(`${this.base}/api/v1/challenges`).pipe(
+        map(list =>
+          (list || []).map(c =>
+            c.periodEnd && c.periodEnd < '2026-11-28' ? { ...c, periodStart: '2026-11-01', periodEnd: '2026-11-30' } : c
+          )
       ),
       tap(list => {
         this.backendOnlineSubject.next(true);
         if (list?.length) this.localChallenges = list;
-      }),
-      catchError(err => this.fallbackOn(err, this.localChallenges.filter(c => c.active)))
-    )).pipe(startWith(fallback));
+      })
+      ),
+      () => this.localChallenges.filter(c => c.active)
+    );
   }
 
   // HU12, HU13 - Administración CRUD (ROLE_ADMIN)
   getAdminRewards(): Observable<RewardItem[]> {
-    const fallback = [...this.localRewards];
-    return this.afterSession(() => this.http.get<RewardItem[]>(`${this.base}/api/v1/admin/rewards`).pipe(
-      timeout(2500),
-      tap(list => {
-        this.backendOnlineSubject.next(true);
-        if (list) this.localRewards = list;
-      }),
-      catchError(err => this.fallbackOn(err, [...this.localRewards]))
-    )).pipe(startWith(fallback));
+    return this.readFrom(
+      () => this.http.get<RewardItem[]>(`${this.base}/api/v1/admin/rewards`).pipe(
+        tap(list => {
+          this.backendOnlineSubject.next(true);
+          if (list) this.localRewards = list;
+        })
+      ),
+      () => [...this.localRewards]
+    );
   }
 
   createAdminReward(req: RewardRequest): Observable<RewardItem> {
@@ -1198,15 +1290,15 @@ export class ApiService {
   }
 
   getAdminChallenges(): Observable<ChallengeItem[]> {
-    const fallback = [...this.localChallenges];
-    return this.afterSession(() => this.http.get<ChallengeItem[]>(`${this.base}/api/v1/admin/challenges`).pipe(
-      timeout(2500),
-      tap(list => {
-        this.backendOnlineSubject.next(true);
-        if (list) this.localChallenges = list;
-      }),
-      catchError(err => this.fallbackOn(err, [...this.localChallenges]))
-    )).pipe(startWith(fallback));
+    return this.readFrom(
+      () => this.http.get<ChallengeItem[]>(`${this.base}/api/v1/admin/challenges`).pipe(
+        tap(list => {
+          this.backendOnlineSubject.next(true);
+          if (list) this.localChallenges = list;
+        })
+      ),
+      () => [...this.localChallenges]
+    );
   }
 
   createAdminChallenge(req: ChallengeRequest): Observable<ChallengeItem> {
