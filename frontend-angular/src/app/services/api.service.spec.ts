@@ -1,9 +1,10 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { take } from 'rxjs';
-import { ApiService } from './api.service';
+import { ApiService, READ_RETRY_DELAY_MS, SLOW_READ_MS, ServerStatus } from './api.service';
 import { AuthService } from './auth.service';
 import { sessionGate } from './session-gate';
 import { TripRequest } from '../models/api.models';
@@ -116,36 +117,87 @@ describe('ApiService', () => {
     expect(summary.totalTrips).toBeGreaterThanOrEqual(0);
   });
 
-  it('getDashboardSummary emite primero el resumen local (startWith)', done => {
-    service
-      .getDashboardSummary()
-      .pipe(take(1))
-      .subscribe(res => {
-        expect(res.weeklyTrend.length).toBe(7);
-        done();
-      });
+  it('getDashboardSummary no emite datos de ejemplo antes de que responda el backend', () => {
+    const emitted: unknown[] = [];
+    service.getDashboardSummary().subscribe(v => emitted.push(v));
+    expect(emitted.length).toBe(0);
+    httpMock.expectOne(r => r.url.endsWith('/api/v1/dashboard/summary')).flush({ totalTrips: 3, weeklyTrend: [] });
+    expect(emitted.length).toBe(1);
+    expect((emitted[0] as { totalTrips: number }).totalTrips).toBe(3);
   });
 
-  it('getRewards emite el catalogo local activo antes de responder el backend', done => {
-    service
-      .getRewards()
-      .pipe(take(1))
-      .subscribe(rewards => {
-        expect(Array.isArray(rewards)).toBeTrue();
-        expect(rewards.every(r => r.active)).toBeTrue();
-        done();
-      });
+  it('sesion real con el servidor caido: reintenta una vez, no muestra datos falsos y avisa con estado down', fakeAsync(() => {
+    useRealSession();
+    const statuses: ServerStatus[] = [];
+    service.serverStatus$.subscribe(s => statuses.push(s));
+    const emitted: unknown[] = [];
+    service.getDashboardSummary().subscribe(v => emitted.push(v));
+
+    httpMock.expectOne(r => r.url.endsWith('/api/v1/dashboard/summary')).error(new ProgressEvent('error'));
+    tick(READ_RETRY_DELAY_MS);
+    httpMock.expectOne(r => r.url.endsWith('/api/v1/dashboard/summary')).flush(null, { status: 503, statusText: 'Unavailable' });
+    flush();
+
+    expect(emitted.length).toBe(0);
+    expect(statuses[statuses.length - 1]).toBe('down');
+    expect(snackBar.open).not.toHaveBeenCalled();
+  }));
+
+  it('sesion real: el reintento automatico recupera los datos si el servidor despierta', fakeAsync(() => {
+    useRealSession();
+    const emitted: unknown[] = [];
+    service.getGamificationStats().subscribe(v => emitted.push(v));
+    httpMock.expectOne(r => r.url.endsWith('/api/v1/gamification/stats')).flush(null, { status: 502, statusText: 'Bad Gateway' });
+    tick(READ_RETRY_DELAY_MS);
+    httpMock.expectOne(r => r.url.endsWith('/api/v1/gamification/stats')).flush({ totalTrips: 9 });
+    flush();
+    expect(emitted).toEqual([{ totalTrips: 9 }]);
+  }));
+
+  it('avisa que el servidor esta despertando si una lectura tarda y vuelve a ok al responder', fakeAsync(() => {
+    useRealSession();
+    const statuses: ServerStatus[] = [];
+    service.serverStatus$.subscribe(s => statuses.push(s));
+    service.getCommunityImpact().subscribe();
+    tick(SLOW_READ_MS + 10);
+    expect(statuses[statuses.length - 1]).toBe('waking');
+    httpMock.expectOne(r => r.url.endsWith('/api/v1/dashboard/community-impact')).flush({ totalTrips: 1 });
+    flush();
+    expect(statuses[statuses.length - 1]).toBe('ok');
+  }));
+
+  it('sesion demo sin conexion: muestra los datos de ejemplo y lo indica con estado demo', fakeAsync(() => {
+    const statuses: ServerStatus[] = [];
+    service.serverStatus$.subscribe(s => statuses.push(s));
+    let rewards: { active: boolean }[] = [];
+    service.getRewards().subscribe(r => (rewards = r));
+    httpMock.expectOne(r => r.url.endsWith('/api/v1/rewards')).error(new ProgressEvent('error'));
+    tick(READ_RETRY_DELAY_MS);
+    httpMock.expectOne(r => r.url.endsWith('/api/v1/rewards')).error(new ProgressEvent('error'));
+    flush();
+    expect(rewards.length).toBeGreaterThan(0);
+    expect(rewards.every(r => r.active)).toBeTrue();
+    expect(statuses[statuses.length - 1]).toBe('demo');
+  }));
+
+  it('401 con sesion real: cierra la sesion y vuelve al login avisando que expiro', () => {
+    useRealSession();
+    const auth = TestBed.inject(AuthService);
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.resolveTo(true);
+    service.getChallenges().subscribe();
+    httpMock.expectOne(r => r.url.endsWith('/api/v1/challenges')).flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(auth.isAuthenticated).toBeFalse();
+    expect(router.navigate).toHaveBeenCalledWith(['/login']);
+    expect(auth.consumeSessionExpired()).toBeTrue();
+    expect(auth.consumeSessionExpired()).toBeFalse();
   });
 
-  it('getChallenges emite los retos locales activos', done => {
-    service
-      .getChallenges()
-      .pipe(take(1))
-      .subscribe(challenges => {
-        expect(Array.isArray(challenges)).toBeTrue();
-        expect(challenges.every(c => c.active)).toBeTrue();
-        done();
-      });
+  it('retryConnection limpia el estado y pide recargar las pantallas', () => {
+    let reloads = 0;
+    service.reload$.subscribe(() => reloads++);
+    service.retryConnection();
+    expect(reloads).toBe(1);
   });
 
   it('checkHealth no lanza error cuando el backend no responde', done => {
@@ -165,16 +217,16 @@ describe('ApiService', () => {
     httpMock.match(() => true).forEach(req => req.error(new ProgressEvent('error')));
   });
 
-  it('espera el JWT real antes de pedir el dashboard, pero muestra el resumen local al instante', () => {
+  it('espera el JWT real antes de pedir el dashboard y no muestra datos de ejemplo mientras tanto', () => {
     sessionGate.hold();
     const emitted: unknown[] = [];
     service.getDashboardSummary().subscribe(v => emitted.push(v));
-    expect(emitted.length).toBe(1);
+    expect(emitted.length).toBe(0);
     httpMock.expectNone(r => r.url.endsWith('/api/v1/dashboard/summary'));
 
     sessionGate.release();
     httpMock.expectOne(r => r.url.endsWith('/api/v1/dashboard/summary')).flush({});
-    expect(emitted.length).toBe(2);
+    expect(emitted.length).toBe(1);
   });
 
   it('describeError muestra el detalle por campo que manda el backend', () => {
