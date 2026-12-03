@@ -591,6 +591,15 @@ export class ApiService {
     );
   }
 
+  /**
+   * Trazado inmediato por calles (OSRM directo desde el navegador) para pintar
+   * el mapa mientras el backend calcula metricas e IA. null si no hay ruta real.
+   */
+  async previewStreetPlan(req: RoutePlanRequest): Promise<RoutePlanResponse | null> {
+    const plan = this.buildFallbackRoutePlan(req, await this.fetchStreetPlan(req));
+    return this.allStreetPaths(plan) ? plan : null;
+  }
+
   planRoutes(req: RoutePlanRequest): Observable<RoutePlanResponse> {
     return this.afterSession(() => this.http.post<RoutePlanResponse>(`${this.base}/api/v1/routes/plan`, req).pipe(
       // Render puede tardar en despertar después de estar inactivo; esperar

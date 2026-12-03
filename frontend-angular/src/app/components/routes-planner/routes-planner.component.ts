@@ -456,6 +456,8 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
   private map: any = null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private polylines: any[] = [];
+  private planRequestId = 0;
+  private lastDrawnKey = '';
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private riderMarker: any = null;
   private riderFrame = 0;
@@ -662,23 +664,38 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
 
   private executeRoutePlanRequest(): void {
     this.loading = true;
-    this.api
-      .planRoutes({
-        origin: { latitude: this.originLat, longitude: this.originLng },
-        destination: { latitude: this.destLat, longitude: this.destLng },
-        selectedProfile: this.selectedProfile,
-        enableAiOptimization: this.enableAiOptimization
-      })
-      .subscribe({
-        next: res => {
-          this.planResult = res;
-          this.loading = false;
-          this.drawRoutesOnMap(res);
-        },
-        error: () => {
-          this.loading = false;
+    const requestId = ++this.planRequestId;
+    const req = {
+      origin: { latitude: this.originLat, longitude: this.originLng },
+      destination: { latitude: this.destLat, longitude: this.destLng },
+      selectedProfile: this.selectedProfile,
+      enableAiOptimization: this.enableAiOptimization
+    };
+    // Se quita al instante el trazado anterior para no mostrar una ruta vieja.
+    this.clearMapLayers();
+    let backendArrived = false;
+
+    // Trazado real por calles en cuanto OSRM responde (sin esperar al backend).
+    if (this.isBrowser) {
+      this.api.previewStreetPlan(req).then(preview => {
+        if (preview && !backendArrived && requestId === this.planRequestId) {
+          this.zone.run(() => this.drawRoutesOnMap(preview));
         }
       });
+    }
+
+    this.api.planRoutes(req).subscribe({
+      next: res => {
+        if (requestId !== this.planRequestId) return;
+        backendArrived = true;
+        this.planResult = res;
+        this.loading = false;
+        this.drawRoutesOnMap(res);
+      },
+      error: () => {
+        if (requestId === this.planRequestId) this.loading = false;
+      }
+    });
   }
 
   getOrderedRoutes(res: RoutePlanResponse): RouteOption[] {
@@ -871,13 +888,27 @@ export class RoutesPlannerComponent implements OnInit, AfterViewInit, OnDestroy 
     });
   }
 
-  private drawRoutesOnMap(res: RoutePlanResponse): void {
-    if (!this.L || !this.map) return;
-    this.map.invalidateSize();
+  private clearMapLayers(): void {
+    if (!this.map) return;
     for (const layer of this.polylines) {
       this.map.removeLayer(layer);
     }
     this.polylines = [];
+    this.lastDrawnKey = '';
+  }
+
+  private drawRoutesOnMap(res: RoutePlanResponse): void {
+    if (!this.L || !this.map) return;
+    // Si el backend devuelve el mismo trazado que ya se pinto, no se redibuja.
+    const key = JSON.stringify([
+      res.baselineCarRoute?.pathCoordinates,
+      res.standardProfileRoute?.pathCoordinates,
+      res.aiGreenCorridorRoute?.pathCoordinates
+    ]);
+    if (key === this.lastDrawnKey && this.polylines.length) return;
+    this.map.invalidateSize();
+    this.clearMapLayers();
+    this.lastDrawnKey = key;
 
     const drawPoly = (coords: number[][], color: string, weight: number, dashArray?: string) => {
       if (!coords?.length) return;
