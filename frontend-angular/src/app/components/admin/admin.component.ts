@@ -199,7 +199,7 @@ import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.compone
             <div class="form-row-2">
               <mat-form-field appearance="outline">
                 <mat-label>{{ i18n.t('admin.endDate') }}</mat-label>
-                <input matInput type="date" [(ngModel)]="challengeForm.periodEnd" name="cEnd" required />
+                <input matInput type="date" [(ngModel)]="challengeForm.periodEnd" name="cEnd" [min]="challengeForm.periodStart" required />
               </mat-form-field>
               <div class="form-group checkbox-align">
                 <label class="checkbox-label">

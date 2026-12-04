@@ -245,21 +245,21 @@ interface LimaPreset {
               <div class="form-row-2">
                 <mat-form-field appearance="outline">
                   <mat-label>{{ i18n.t('routes.latOrigin') }}</mat-label>
-                  <input matInput type="number" step="0.0001" [(ngModel)]="originLat" name="originLat" required />
+                  <input matInput type="number" step="0.0001" min="-90" max="90" [(ngModel)]="originLat" name="originLat" required />
                 </mat-form-field>
                 <mat-form-field appearance="outline">
                   <mat-label>{{ i18n.t('routes.lngOrigin') }}</mat-label>
-                  <input matInput type="number" step="0.0001" [(ngModel)]="originLng" name="originLng" required />
+                  <input matInput type="number" step="0.0001" min="-180" max="180" [(ngModel)]="originLng" name="originLng" required />
                 </mat-form-field>
               </div>
               <div class="form-row-2">
                 <mat-form-field appearance="outline">
                   <mat-label>{{ i18n.t('routes.latDest') }}</mat-label>
-                  <input matInput type="number" step="0.0001" [(ngModel)]="destLat" name="destLat" required />
+                  <input matInput type="number" step="0.0001" min="-90" max="90" [(ngModel)]="destLat" name="destLat" required />
                 </mat-form-field>
                 <mat-form-field appearance="outline">
                   <mat-label>{{ i18n.t('routes.lngDest') }}</mat-label>
-                  <input matInput type="number" step="0.0001" [(ngModel)]="destLng" name="destLng" required />
+                  <input matInput type="number" step="0.0001" min="-180" max="180" [(ngModel)]="destLng" name="destLng" required />
                 </mat-form-field>
               </div>
             </div>
